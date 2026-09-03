@@ -3,9 +3,54 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="description" content="Sourav Malviya, full-stack engineer. Selected work in AP automation, AI pipelines and RAG systems.">
+<meta name="description" content="Sourav Malviya, full-stack engineer at Onclusive India. Selected work in AP automation, AI extraction pipelines, and RAG systems.">
+<meta name="author" content="Sourav Malviya">
 <meta name="color-scheme" content="light dark">
+<link rel="canonical" href="https://souravmalviya.github.io/myportfolio/">
+
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Sourav Malviya">
+<meta property="og:title" content="Sourav Malviya">
+<meta property="og:description" content="Full-stack engineer. I build systems where AI does the reading and deterministic rules make the decisions.">
+<meta property="og:url" content="https://souravmalviya.github.io/myportfolio/">
+<meta property="og:image" content="https://souravmalviya.github.io/myportfolio/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Sourav Malviya, full-stack engineer. AI reads, rules decide.">
+
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Sourav Malviya">
+<meta name="twitter:description" content="Full-stack engineer. I build systems where AI does the reading and deterministic rules make the decisions.">
+<meta name="twitter:image" content="https://souravmalviya.github.io/myportfolio/og.png">
+<meta name="twitter:creator" content="@SouravMalv30395">
+
 <link rel="icon" href="data:image/svg+xml,<svg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 100 100%27><text y=%27.9em%27 font-size=%2790%27>%F0%9F%93%92</text></svg>">
+
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "Person",
+  "name": "Sourav Malviya",
+  "url": "https://souravmalviya.github.io/myportfolio/",
+  "image": "https://souravmalviya.github.io/myportfolio/og.png",
+  "jobTitle": "Full-stack engineer",
+  "worksFor": { "@type": "Organization", "name": "Onclusive" },
+  "knowsAbout": [
+    "Full-stack development",
+    "TypeScript",
+    "Node.js",
+    "Next.js",
+    "Accounts payable automation",
+    "Retrieval-augmented generation",
+    "Distributed job queues"
+  ],
+  "sameAs": [
+    "https://github.com/souravmalviya",
+    "https://www.linkedin.com/in/sourav-malviya-8943541bb",
+    "https://x.com/SouravMalv30395"
+  ]
+}
+</script>
 <title>Sourav Malviya</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -384,6 +429,36 @@
   footer p { margin: 0; max-width: 24rem; }
   footer .label { text-align: right; }
 
+  .footer-mail {
+    font-family: var(--mono);
+    font-size: 0.75rem;
+    color: var(--muted);
+    text-decoration: none;
+    border-bottom: 1px solid transparent;
+    padding-bottom: 1px;
+    transition: color 0.18s, border-color 0.18s;
+  }
+
+  .footer-mail:hover { color: var(--accent); border-bottom-color: var(--accent); }
+
+  /* Printed from a browser, this should read like a one-page CV. */
+  @media print {
+    :root {
+      --paper: #ffffff;
+      --surface: #ffffff;
+      --ink: #000000;
+      --muted: #444444;
+      --rule: #bbbbbb;
+      --accent: #000000;
+      --signal: #444444;
+    }
+    .sheet { max-width: none; padding: 0; gap: 2rem; }
+    .toggle { display: none; }
+    .entry, .more-row { break-inside: avoid; page-break-inside: avoid; }
+    .links a::after { content: " (" attr(href) ")"; font-size: 0.85em; }
+    .sheet > * { animation: none; }
+  }
+
   @media (max-width: 620px) {
     .entry, .more-row, .kit-row { grid-template-columns: 1fr; }
     .entry { gap: 0.7rem; }
@@ -413,6 +488,18 @@
     }
   }
 </style>
+<script>
+  // Stamp a stored theme choice before the page paints, so a viewer whose
+  // saved theme differs from their system one never sees the wrong one flash.
+  (function () {
+    try {
+      var t = localStorage.getItem("theme");
+      if (t === "dark" || t === "light") {
+        document.documentElement.setAttribute("data-theme", t);
+      }
+    } catch (e) {}
+  })();
+</script>
 </head>
 <body>
 <main class="sheet">
@@ -438,7 +525,7 @@
       <p>I build systems where AI does the reading and deterministic rules make the decisions. Most of my recent work is backend-heavy: extraction pipelines, job queues, and integrations against a system of record, wrapped in interfaces that stay out of the way.</p>
       <p><em>Currently shipping an accounts-payable automation product in production, and working through Web3 fundamentals on the side.</em></p>
       <nav class="contact">
-        <a href="mailto:souravmalviya08@gmail.com">souravmalviya08@gmail.com</a>
+        <a class="email-obf" data-user="souravmalviya08" data-domain="gmail.com">souravmalviya08 [at] gmail [dot] com</a>
         <a target="_blank" rel="noopener noreferrer" href="https://github.com/souravmalviya">GitHub</a>
         <a target="_blank" rel="noopener noreferrer" href="https://www.linkedin.com/in/sourav-malviya-8943541bb">LinkedIn</a>
         <a target="_blank" rel="noopener noreferrer" href="https://x.com/SouravMalv30395">X</a>
@@ -565,7 +652,7 @@
   <section>
     <div class="section-head">
       <h2>Also on GitHub</h2>
-      <span class="count">22 repos</span>
+      <span class="count">23 repos</span>
     </div>
 
     <div class="more">
@@ -637,7 +724,7 @@
 
   <footer>
     <p>Open to backend and full-stack work, especially anything where correctness matters more than novelty.</p>
-    <span class="label">souravmalviya08@gmail.com</span>
+    <a class="footer-mail email-obf" data-user="souravmalviya08" data-domain="gmail.com">souravmalviya08 [at] gmail [dot] com</a>
   </footer>
 
 </main>
@@ -694,6 +781,23 @@
     }
 
     render();
+  })();
+
+  // The address is never written out whole in the markup, so a harvester
+  // scraping the page source finds no address-shaped string. Readers with
+  // scripting off still get the spelled-out form already in the HTML.
+  (function () {
+    var at = String.fromCharCode(64);
+    var els = document.querySelectorAll(".email-obf");
+    for (var i = 0; i < els.length; i++) {
+      var el = els[i];
+      var user = el.getAttribute("data-user");
+      var domain = el.getAttribute("data-domain");
+      if (!user || !domain) continue;
+      var address = user + at + domain;
+      el.textContent = address;
+      el.setAttribute("href", "mailto:" + address);
+    }
   })();
 </script>
 </body>
