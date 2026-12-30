@@ -3,802 +3,391 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="description" content="Sourav Malviya, full-stack engineer at Onclusive India. Selected work in AP automation, AI extraction pipelines, and RAG systems.">
+<title>Sourav Malviya, software engineer at Morningstar</title>
+<meta name="description" content="Software engineer at Morningstar in Navi Mumbai. Walk through a container port and try three projects: invoice checks, freight auctions and a payment gate for AI agents.">
 <meta name="author" content="Sourav Malviya">
 <meta name="color-scheme" content="light dark">
-<link rel="canonical" href="https://souravmalviya.github.io/myportfolio/">
+<meta name="theme-color" content="#cfe6ea">
+<link rel="canonical" href="https://myportfolio-delta-pearl-92.vercel.app/">
 
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Sourav Malviya">
-<meta property="og:title" content="Sourav Malviya">
-<meta property="og:description" content="Full-stack engineer. I build systems where AI does the reading and deterministic rules make the decisions.">
-<meta property="og:url" content="https://souravmalviya.github.io/myportfolio/">
-<meta property="og:image" content="https://souravmalviya.github.io/myportfolio/og.png">
+<meta property="og:title" content="Sourav Malviya, software engineer">
+<meta property="og:description" content="I build software that checks the paperwork before the money moves. Three projects you can try in the browser, inside a working container port.">
+<meta property="og:url" content="https://myportfolio-delta-pearl-92.vercel.app/">
+<meta property="og:image" content="https://myportfolio-delta-pearl-92.vercel.app/og.png">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
-<meta property="og:image:alt" content="Sourav Malviya, full-stack engineer. AI reads, rules decide.">
+<meta property="og:image:alt" content="A container port with the name Sourav Malviya painted across a wall of stacked containers.">
 
 <meta name="twitter:card" content="summary_large_image">
-<meta name="twitter:title" content="Sourav Malviya">
-<meta name="twitter:description" content="Full-stack engineer. I build systems where AI does the reading and deterministic rules make the decisions.">
-<meta name="twitter:image" content="https://souravmalviya.github.io/myportfolio/og.png">
+<meta name="twitter:title" content="Sourav Malviya, software engineer">
+<meta name="twitter:description" content="I build software that checks the paperwork before the money moves. Three projects you can try in the browser.">
+<meta name="twitter:image" content="https://myportfolio-delta-pearl-92.vercel.app/og.png">
 <meta name="twitter:creator" content="@SouravMalv30395">
 
-<link rel="icon" href="data:image/svg+xml,<svg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 100 100%27><text y=%27.9em%27 font-size=%2790%27>%F0%9F%93%92</text></svg>">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="preload" href="fonts/anek-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="styles.css">
 
 <script type="application/ld+json">
 {
   "@context": "https://schema.org",
   "@type": "Person",
   "name": "Sourav Malviya",
-  "url": "https://souravmalviya.github.io/myportfolio/",
-  "image": "https://souravmalviya.github.io/myportfolio/og.png",
-  "jobTitle": "Full-stack engineer",
-  "worksFor": { "@type": "Organization", "name": "Onclusive" },
+  "url": "https://myportfolio-delta-pearl-92.vercel.app/",
+  "image": "https://myportfolio-delta-pearl-92.vercel.app/og.png",
+  "jobTitle": "Software Engineer",
+  "worksFor": { "@type": "Organization", "name": "Morningstar" },
+  "alumniOf": { "@type": "CollegeOrUniversity", "name": "Ramrao Adik Institute of Technology" },
+  "address": { "@type": "PostalAddress", "addressLocality": "Navi Mumbai", "addressCountry": "IN" },
   "knowsAbout": [
-    "Full-stack development",
-    "TypeScript",
-    "Node.js",
-    "Next.js",
-    "Accounts payable automation",
-    "Retrieval-augmented generation",
-    "Distributed job queues"
+    "Backend development", "Python", "TypeScript", "PostgreSQL", "Amazon Web Services",
+    "Data reconciliation", "Accounts payable automation", "Rule engines", "AI agents"
   ],
   "sameAs": [
     "https://github.com/souravmalviya",
-    "https://www.linkedin.com/in/sourav-malviya-8943541bb",
+    "https://www.linkedin.com/in/souravmalviya",
     "https://x.com/SouravMalv30395"
   ]
 }
 </script>
-<title>Sourav Malviya</title>
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700&family=JetBrains+Mono:wght@400;500&family=Newsreader:ital,opsz,wght@0,6..72,300;0,6..72,400;1,6..72,400&display=swap">
-<style>
-  :root {
-    --paper:   #e9ece9;
-    --surface: #f5f7f4;
-    --ink:     #121a18;
-    --muted:   #5c6a66;
-    --rule:    #cdd4cf;
-    --accent:  #0b6e5f;
-    --signal:  #a8511d;
-
-    --display: "Bricolage Grotesque", "Helvetica Neue", Arial, sans-serif;
-    --body:    "Newsreader", Georgia, "Times New Roman", serif;
-    --mono:    "JetBrains Mono", ui-monospace, "SF Mono", Menlo, Consolas, monospace;
-
-    --col: 42rem;
-    --gutter: 5.25rem;
-  }
-
-  @media (prefers-color-scheme: dark) {
-    :root:not([data-theme="light"]) {
-      --paper:   #0d1312;
-      --surface: #141c1a;
-      --ink:     #e4eae6;
-      --muted:   #8ca09a;
-      --rule:    #23302d;
-      --accent:  #3ecbb0;
-      --signal:  #de8b52;
-    }
-  }
-
-  :root[data-theme="dark"] {
-    --paper:   #0d1312;
-    --surface: #141c1a;
-    --ink:     #e4eae6;
-    --muted:   #8ca09a;
-    --rule:    #23302d;
-    --accent:  #3ecbb0;
-    --signal:  #de8b52;
-  }
-
-  * { box-sizing: border-box; }
-
-  body {
-    background: var(--paper);
-    color: var(--ink);
-    font-family: var(--body);
-    font-size: 17px;
-    line-height: 1.62;
-    -webkit-font-smoothing: antialiased;
-  }
-
-  .sheet {
-    max-width: calc(var(--col) + var(--gutter) + 4rem);
-    margin: 0 auto;
-    padding: clamp(3rem, 9vw, 6.5rem) clamp(1.25rem, 5vw, 2rem) 4rem;
-    display: flex;
-    flex-direction: column;
-    gap: clamp(3.5rem, 8vw, 5.5rem);
-  }
-
-  a { color: inherit; }
-
-  a:focus-visible,
-  .toggle:focus-visible {
-    outline: 2px solid var(--accent);
-    outline-offset: 3px;
-    border-radius: 2px;
-  }
-
-  .label {
-    font-family: var(--mono);
-    font-size: 0.6875rem;
-    font-weight: 500;
-    letter-spacing: 0.14em;
-    text-transform: uppercase;
-    color: var(--muted);
-  }
-
-  .masthead { display: flex; flex-direction: column; gap: 1.5rem; }
-
-  .masthead-top {
-    display: flex;
-    justify-content: space-between;
-    align-items: baseline;
-    gap: 1rem;
-    flex-wrap: wrap;
-  }
-
-  .toggle {
-    display: inline-flex;
-    align-items: center;
-    gap: 0.45rem;
-    font-family: var(--mono);
-    font-size: 0.6875rem;
-    letter-spacing: 0.12em;
-    text-transform: uppercase;
-    color: var(--muted);
-    background: var(--surface);
-    border: 1px solid var(--rule);
-    border-radius: 999px;
-    padding: 0.35rem 0.75rem;
-    cursor: pointer;
-    transition: color 0.18s, border-color 0.18s, background-color 0.18s;
-  }
-
-  .toggle:hover {
-    color: var(--accent);
-    border-color: var(--accent);
-    background: var(--paper);
-  }
-
-  .toggle .icon {
-    width: 13px;
-    height: 13px;
-    flex: none;
-    stroke: currentColor;
-    fill: none;
-    stroke-width: 1.7;
-    stroke-linecap: round;
-    stroke-linejoin: round;
-  }
-
-  .toggle .icon[hidden] { display: none; }
-
-  h1 {
-    font-family: var(--display);
-    font-weight: 700;
-    font-size: clamp(2.75rem, 11vw, 4.75rem);
-    line-height: 0.94;
-    letter-spacing: -0.035em;
-    margin: 0;
-    text-wrap: balance;
-  }
-
-  h1 .rule-under {
-    display: block;
-    width: 3.5rem;
-    height: 3px;
-    background: var(--accent);
-    margin-top: 1.25rem;
-    transform-origin: left;
-  }
-
-  .intro {
-    max-width: var(--col);
-    display: flex;
-    flex-direction: column;
-    gap: 1rem;
-    font-size: 1.0625rem;
-  }
-
-  .intro p { margin: 0; }
-  .intro em { color: var(--muted); font-style: italic; }
-
-  .contact {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 0.4rem 1.25rem;
-    font-family: var(--mono);
-    font-size: 0.8125rem;
-    padding-top: 0.5rem;
-  }
-
-  .contact a {
-    text-decoration: none;
-    color: var(--muted);
-    border-bottom: 1px solid transparent;
-    padding-bottom: 1px;
-    transition: color 0.18s, border-color 0.18s;
-  }
-
-  .contact a:hover { color: var(--accent); border-bottom-color: var(--accent); }
-
-  section { display: flex; flex-direction: column; gap: 1.75rem; }
-
-  .section-head {
-    display: flex;
-    align-items: baseline;
-    gap: 1rem;
-    border-bottom: 1px solid var(--ink);
-    padding-bottom: 0.5rem;
-  }
-
-  .section-head h2 {
-    font-family: var(--display);
-    font-weight: 500;
-    font-size: 1rem;
-    letter-spacing: -0.01em;
-    margin: 0;
-  }
-
-  .section-head .count {
-    font-family: var(--mono);
-    font-size: 0.75rem;
-    color: var(--muted);
-    margin-left: auto;
-    font-variant-numeric: tabular-nums;
-  }
-
-  .ledger { display: flex; flex-direction: column; }
-
-  .entry {
-    display: grid;
-    grid-template-columns: var(--gutter) 1fr;
-    gap: 0 1.5rem;
-    padding: 1.75rem 0;
-    border-bottom: 1px solid var(--rule);
-    transition: border-color 0.2s;
-  }
-
-  .entry:first-child { padding-top: 0.25rem; }
-  .entry:hover { border-bottom-color: var(--muted); }
-
-  .entry-meta {
-    display: flex;
-    flex-direction: column;
-    gap: 0.45rem;
-    align-items: flex-start;
-    padding-top: 0.3rem;
-  }
-
-  .year {
-    font-family: var(--mono);
-    font-size: 0.8125rem;
-    color: var(--muted);
-    font-variant-numeric: tabular-nums;
-  }
-
-  .status {
-    font-family: var(--mono);
-    font-size: 0.625rem;
-    letter-spacing: 0.1em;
-    text-transform: uppercase;
-    display: inline-flex;
-    align-items: center;
-    gap: 0.35rem;
-    color: var(--muted);
-  }
-
-  .status::before {
-    content: "";
-    width: 6px;
-    height: 6px;
-    border-radius: 50%;
-    background: currentColor;
-  }
-
-  .status.is-live { color: var(--accent); }
-  .status.is-build { color: var(--signal); }
-
-  .entry-body { display: flex; flex-direction: column; gap: 0.65rem; }
-
-  .entry-body h3 {
-    font-family: var(--display);
-    font-weight: 700;
-    font-size: 1.375rem;
-    letter-spacing: -0.02em;
-    line-height: 1.2;
-    margin: 0;
-  }
-
-  .entry-body h3 .sub {
-    font-family: var(--mono);
-    font-size: 0.75rem;
-    font-weight: 400;
-    letter-spacing: 0.02em;
-    color: var(--muted);
-    margin-left: 0.6rem;
-    white-space: nowrap;
-  }
-
-  .entry-body p { margin: 0; max-width: 34rem; }
-
-  .stack {
-    list-style: none;
-    margin: 0.15rem 0 0;
-    padding: 0;
-    display: flex;
-    flex-wrap: wrap;
-    gap: 0.3rem 0.45rem;
-  }
-
-  .stack li {
-    font-family: var(--mono);
-    font-size: 0.6875rem;
-    color: var(--muted);
-    background: var(--surface);
-    border: 1px solid var(--rule);
-    border-radius: 3px;
-    padding: 0.15rem 0.45rem;
-  }
-
-  .links {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 1.25rem;
-    margin-top: 0.35rem;
-    font-family: var(--mono);
-    font-size: 0.75rem;
-  }
-
-  .links a {
-    text-decoration: none;
-    color: var(--ink);
-    border-bottom: 1px solid var(--rule);
-    padding-bottom: 2px;
-    transition: color 0.18s, border-color 0.18s;
-  }
-
-  .links a::after { content: " \2197"; color: var(--muted); }
-  .links a:hover { color: var(--accent); border-bottom-color: var(--accent); }
-  .links a:hover::after { color: var(--accent); }
-
-  .more { display: flex; flex-direction: column; }
-
-  .more-row {
-    display: grid;
-    grid-template-columns: var(--gutter) 1fr auto;
-    gap: 0 1.5rem;
-    align-items: baseline;
-    padding: 0.8rem 0;
-    border-bottom: 1px solid var(--rule);
-    text-decoration: none;
-    transition: border-color 0.2s;
-  }
-
-  .more-row:hover { border-bottom-color: var(--muted); }
-  .more-row:hover .more-name { color: var(--accent); }
-
-  .more-name {
-    font-family: var(--display);
-    font-weight: 500;
-    font-size: 1rem;
-    transition: color 0.18s;
-  }
-
-  .more-what {
-    font-size: 0.9375rem;
-    color: var(--muted);
-    font-style: italic;
-  }
-
-  .more-lang {
-    font-family: var(--mono);
-    font-size: 0.6875rem;
-    color: var(--muted);
-    text-align: right;
-  }
-
-  .kit { display: flex; flex-direction: column; gap: 1.1rem; }
-
-  .kit-row {
-    display: grid;
-    grid-template-columns: var(--gutter) 1fr;
-    gap: 0 1.5rem;
-    align-items: baseline;
-  }
-
-  .kit-row .label { padding-top: 0.2rem; }
-  .kit-row p { margin: 0; font-family: var(--mono); font-size: 0.8125rem; line-height: 1.9; }
-
-  footer {
-    border-top: 1px solid var(--ink);
-    padding-top: 1.25rem;
-    display: flex;
-    justify-content: space-between;
-    gap: 1rem 2rem;
-    flex-wrap: wrap;
-    align-items: baseline;
-  }
-
-  footer p { margin: 0; max-width: 24rem; }
-  footer .label { text-align: right; }
-
-  .footer-mail {
-    font-family: var(--mono);
-    font-size: 0.75rem;
-    color: var(--muted);
-    text-decoration: none;
-    border-bottom: 1px solid transparent;
-    padding-bottom: 1px;
-    transition: color 0.18s, border-color 0.18s;
-  }
-
-  .footer-mail:hover { color: var(--accent); border-bottom-color: var(--accent); }
-
-  /* Printed from a browser, this should read like a one-page CV. */
-  @media print {
-    :root {
-      --paper: #ffffff;
-      --surface: #ffffff;
-      --ink: #000000;
-      --muted: #444444;
-      --rule: #bbbbbb;
-      --accent: #000000;
-      --signal: #444444;
-    }
-    .sheet { max-width: none; padding: 0; gap: 2rem; }
-    .toggle { display: none; }
-    .entry, .more-row { break-inside: avoid; page-break-inside: avoid; }
-    .links a::after { content: " (" attr(href) ")"; font-size: 0.85em; }
-    .sheet > * { animation: none; }
-  }
-
-  @media (max-width: 620px) {
-    .entry, .more-row, .kit-row { grid-template-columns: 1fr; }
-    .entry { gap: 0.7rem; }
-    .entry-meta { flex-direction: row; align-items: center; gap: 0.9rem; padding-top: 0; }
-    .more-row { gap: 0.2rem; padding: 0.9rem 0; }
-    .more-lang { text-align: left; }
-    .kit-row { gap: 0.25rem; }
-    .entry-body h3 .sub { display: block; margin-left: 0; margin-top: 0.3rem; }
-  }
-
-  @media (prefers-reduced-motion: no-preference) {
-    .sheet > * {
-      animation: rise 0.6s cubic-bezier(0.22, 0.8, 0.3, 1) backwards;
-    }
-    .sheet > *:nth-child(2) { animation-delay: 0.07s; }
-    .sheet > *:nth-child(3) { animation-delay: 0.12s; }
-    .sheet > *:nth-child(4) { animation-delay: 0.16s; }
-    .sheet > *:nth-child(5) { animation-delay: 0.2s; }
-    h1 .rule-under { animation: draw 0.55s cubic-bezier(0.22, 0.8, 0.3, 1) 0.3s backwards; }
-    @keyframes rise {
-      from { opacity: 0; transform: translateY(10px); }
-      to   { opacity: 1; transform: none; }
-    }
-    @keyframes draw {
-      from { transform: scaleX(0); }
-      to   { transform: scaleX(1); }
-    }
-  }
-</style>
 <script>
-  // Stamp a stored theme choice before the page paints, so a viewer whose
-  // saved theme differs from their system one never sees the wrong one flash.
-  (function () {
-    try {
-      var t = localStorage.getItem("theme");
-      if (t === "dark" || t === "light") {
-        document.documentElement.setAttribute("data-theme", t);
-      }
-    } catch (e) {}
-  })();
+  // Runs before the first paint, so the page never flashes the wrong shift.
+  (function (root) {
+    var saved = null;
+    try { saved = localStorage.getItem("theme"); } catch (e) {}
+    if (saved !== "dark" && saved !== "light") saved = matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
+    root.setAttribute("data-theme", saved);
+    root.classList.add("js");
+  })(document.documentElement);
 </script>
+<script defer src="rules.js"></script>
+<script defer src="scene.js"></script>
+<script defer src="app.js"></script>
 </head>
 <body>
-<main class="sheet">
 
-  <header class="masthead">
-    <div class="masthead-top">
-      <span class="label">Full-stack engineer &middot; Onclusive India</span>
-      <button class="toggle" type="button" id="theme-toggle" aria-label="Switch to light theme">
-        <svg class="icon" id="icon-sun" viewBox="0 0 24 24" aria-hidden="true">
-          <circle cx="12" cy="12" r="4.2"></circle>
-          <path d="M12 2.4v2.2M12 19.4v2.2M4.2 12H2M22 12h-2.2M6.5 6.5 4.9 4.9M19.1 19.1l-1.6-1.6M17.5 6.5l1.6-1.6M4.9 19.1l1.6-1.6"></path>
-        </svg>
-        <svg class="icon" id="icon-moon" viewBox="0 0 24 24" aria-hidden="true" hidden>
-          <path d="M20.5 14.8A8.8 8.8 0 1 1 9.2 3.5a6.9 6.9 0 0 0 11.3 11.3Z"></path>
-        </svg>
-        <span id="theme-label">Light</span>
-      </button>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4.4"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9 7 7M17 17l2.1 2.1M4.9 19.1 7 17M17 7l2.1-2.1"/></symbol>
+  <symbol id="i-moon" viewBox="0 0 24 24"><path d="M20.4 14.6A8.6 8.6 0 1 1 9.4 3.6a6.8 6.8 0 0 0 11 11Z"/></symbol>
+  <symbol id="i-pause" viewBox="0 0 24 24"><path d="M8 5v14M16 5v14"/></symbol>
+  <symbol id="i-play" viewBox="0 0 24 24"><path d="M7 4.5v15l12-7.5Z"/></symbol>
+</svg>
+
+<a class="skip" href="#work">Skip to the work</a>
+<div class="sea" aria-hidden="true"><canvas id="port"></canvas></div>
+
+<header class="bar" id="bar">
+  <a class="me" href="#top">Sourav Malviya</a>
+  <nav aria-label="Main">
+    <a href="#work" data-nav="work">Work</a>
+    <a href="#experience" data-nav="experience">Experience</a>
+    <a href="#contact" data-nav="contact">Contact</a>
+  </nav>
+  <button class="shift needs-js" id="shift" type="button">
+    <svg aria-hidden="true"><use href="#i-moon"/></svg><span>Night shift</span>
+  </button>
+</header>
+
+<main>
+
+<section class="hero" id="top" data-stop="home">
+  <div class="hole"><h1>Sourav Malviya</h1></div>
+  <div class="band">
+    <p class="claim">I build software that checks the paperwork before the money moves.</p>
+    <div class="who">
+      <p>Software engineer at Morningstar, Indexes Technology, in Navi&nbsp;Mumbai.</p>
+      <p class="acts">
+        <a class="btn" href="#work">See the work</a>
+        <a class="btn line" href="#contact">Write to me</a>
+        <button class="btn bare" id="still" type="button" hidden><svg aria-hidden="true"><use href="#i-pause"/></svg><span>Pause motion</span></button>
+      </p>
+      <p class="print-only">Navi Mumbai, India. <span class="mail" data-user="souravmalviya08" data-domain="gmail.com">souravmalviya08 [at] gmail [dot] com</span>, github.com/souravmalviya, linkedin.com/in/souravmalviya</p>
     </div>
+  </div>
+</section>
 
-    <h1>Sourav Malviya<span class="rule-under"></span></h1>
-
-    <div class="intro">
-      <p>I build systems where AI does the reading and deterministic rules make the decisions. Most of my recent work is backend-heavy: extraction pipelines, job queues, and integrations against a system of record, wrapped in interfaces that stay out of the way.</p>
-      <p><em>Currently shipping an accounts-payable automation product in production, and working through Web3 fundamentals on the side.</em></p>
-      <nav class="contact">
-        <a class="email-obf" data-user="souravmalviya08" data-domain="gmail.com">souravmalviya08 [at] gmail [dot] com</a>
-        <a target="_blank" rel="noopener noreferrer" href="https://github.com/souravmalviya">GitHub</a>
-        <a target="_blank" rel="noopener noreferrer" href="https://www.linkedin.com/in/sourav-malviya-8943541bb">LinkedIn</a>
-        <a target="_blank" rel="noopener noreferrer" href="https://x.com/SouravMalv30395">X</a>
-      </nav>
+<section class="yard" id="work" data-stop="yard">
+  <div class="hole"></div>
+  <div class="band">
+    <h2 class="claim">To leave this port, a container needs three papers. I&rsquo;ve built the software that checks each one.</h2>
+    <div class="who">
+      <p>There&rsquo;s AI in all three, but it never gets the last word. Fixed rules decide, so you can always ask why.</p>
+      <ul class="papers">
+        <li><a href="#verity" data-pin="-95,17,-12"><b>Invoice check</b> <span>Verity</span></a></li>
+        <li><a href="#bilty" data-pin="84,7,6"><b>Lorry receipt</b> <span>Bilty</span></a></li>
+        <li><a href="#faregate" data-pin="172,10,8"><b>Gate pass</b> <span>Faregate</span></a></li>
+      </ul>
     </div>
-  </header>
+  </div>
+</section>
 
-  <section>
-    <div class="section-head">
-      <h2>Selected work</h2>
-      <span class="count">06</span>
-    </div>
+<section class="stop" data-stop="verity" data-side="left">
+  <div class="hole"></div>
+  <article class="panel verity" id="verity">
+    <p class="box-no">VRTU 202607 <b>1</b></p>
+    <h2 class="name">Verity</h2>
+    <p class="lead">Pays an invoice only when it checks out.</p>
+    <p>Suppliers email a PDF and an AI model reads it. That is the only job the model gets. From there, plain code compares every field with the company&rsquo;s own records, and anything that doesn&rsquo;t match stops and waits for a person.</p>
 
-    <div class="ledger">
-
-      <article class="entry">
-        <div class="entry-meta">
-          <span class="year">2026</span>
-          <span class="status is-live">Live</span>
-        </div>
-        <div class="entry-body">
-          <h3>Verity<span class="sub">AP automation</span></h3>
-          <p>Invoice PDFs arrive by email, get hashed and queued, an AI model extracts the fields, and then deterministic rules verify every one of them against the ERP before anything is approved or paid. The guiding rule is that AI reads and rules decide: the model output is untrusted until the checks clear, and the ERP stays the single source of financial truth. Running in production on a co-located Singapore stack.</p>
-          <ul class="stack">
-            <li>Next.js 15</li><li>Express</li><li>TypeScript</li><li>Prisma</li><li>Postgres</li><li>BullMQ</li><li>Redis</li><li>S3</li><li>Gmail IMAP</li>
-          </ul>
-          <div class="links">
-            <a target="_blank" rel="noopener noreferrer" href="https://verity-ap-ar.vercel.app">Live dashboard</a>
-            <a target="_blank" rel="noopener noreferrer" href="https://github.com/souravmalviya/FinAP-AR">Source</a>
-          </div>
-        </div>
-      </article>
-
-      <article class="entry">
-        <div class="entry-meta">
-          <span class="year">2026</span>
-          <span class="status">Repo</span>
-        </div>
-        <div class="entry-body">
-          <h3>mini-ERP<span class="sub">system of record</span></h3>
-          <p>The ERP that Verity integrates against: vendors, purchase orders, invoices, and payments behind a REST API, with its own database that the AP product is never allowed to touch directly. Built as a real integration target so the verification logic had something honest to reconcile against.</p>
-          <ul class="stack">
-            <li>Express</li><li>TypeScript</li><li>Prisma</li><li>Postgres</li>
-          </ul>
-          <div class="links">
-            <a target="_blank" rel="noopener noreferrer" href="https://github.com/souravmalviya/mini-ERP">Source</a>
-          </div>
-        </div>
-      </article>
-
-      <article class="entry">
-        <div class="entry-meta">
-          <span class="year">2026</span>
-          <span class="status is-build">In progress</span>
-        </div>
-        <div class="entry-body">
-          <h3>AI Resume Optimizer<span class="sub">multi-agent</span></h3>
-          <p>A resume intelligence platform built around specialised agents rather than one large prompt: separate passes for parsing the resume, reading the job description, scoring the ATS match, finding skill gaps, rewriting weak lines, and generating interview prep. Scoring is weighted and explainable instead of a single opaque number.</p>
-          <ul class="stack">
-            <li>Next.js</li><li>Node.js</li><li>LangGraph</li><li>MongoDB</li><li>Redis queues</li><li>Vector embeddings</li>
-          </ul>
-          <div class="links">
-            <a target="_blank" rel="noopener noreferrer" href="https://github.com/souravmalviya/ai-resume-optimizer">Source</a>
-          </div>
-        </div>
-      </article>
-
-      <article class="entry">
-        <div class="entry-meta">
-          <span class="year">2026</span>
-          <span class="status is-live">Live</span>
-        </div>
-        <div class="entry-body">
-          <h3>QA Bug Bot<span class="sub">internal tooling</span></h3>
-          <p>A bot for QA engineers that drafts test cases and generates BDD step definitions from a feature description, aimed at cutting the repetitive part of test preparation so the time goes into the cases that actually need thought.</p>
-          <ul class="stack">
-            <li>TypeScript</li><li>Next.js</li><li>LLM</li>
-          </ul>
-          <div class="links">
-            <a target="_blank" rel="noopener noreferrer" href="https://qa-bug-bot.vercel.app">Live</a>
-            <a target="_blank" rel="noopener noreferrer" href="https://github.com/souravmalviya/qa-bug-bot">Source</a>
-          </div>
-        </div>
-      </article>
-
-      <article class="entry">
-        <div class="entry-meta">
-          <span class="year">2026</span>
-          <span class="status">Repo</span>
-        </div>
-        <div class="entry-body">
-          <h3>AskMyPDF<span class="sub">RAG</span></h3>
-          <p>Upload a PDF and ask questions against it. The whole retrieval path is built by hand: document ingestion and chunking, embeddings, vector search in ChromaDB, then prompt augmentation so answers stay grounded in the source document rather than the model memory.</p>
-          <ul class="stack">
-            <li>React</li><li>Node.js</li><li>ChromaDB</li><li>Embeddings</li>
-          </ul>
-          <div class="links">
-            <a target="_blank" rel="noopener noreferrer" href="https://github.com/souravmalviya/AskMyPDF_RAG">Source</a>
-          </div>
-        </div>
-      </article>
-
-      <article class="entry">
-        <div class="entry-meta">
-          <span class="year">2025</span>
-          <span class="status is-live">Live</span>
-        </div>
-        <div class="entry-body">
-          <h3>Solana Wallet Adaptor<span class="sub">Web3</span></h3>
-          <p>A wallet connection layer for Solana: connect a browser wallet, read balances, and sign transactions. Written to get properly familiar with wallet adapters and on-chain calls instead of treating the chain as a black box.</p>
-          <ul class="stack">
-            <li>React</li><li>Solana</li><li>Wallet Adapter</li>
-          </ul>
-          <div class="links">
-            <a target="_blank" rel="noopener noreferrer" href="https://sol-wallet-adaptor.vercel.app">Live</a>
-            <a target="_blank" rel="noopener noreferrer" href="https://github.com/souravmalviya/Sol-Wallet-adaptor">Source</a>
-          </div>
-        </div>
-      </article>
-
-    </div>
-  </section>
-
-  <section>
-    <div class="section-head">
-      <h2>Also on GitHub</h2>
-      <span class="count">23 repos</span>
-    </div>
-
-    <div class="more">
-      <a class="more-row" target="_blank" rel="noopener noreferrer" href="https://github.com/souravmalviya/ocpl-eventPage">
-        <span class="year">2026</span>
-        <span><span class="more-name">ocpl-eventPage</span> <span class="more-what">company event site, live</span></span>
-        <span class="more-lang">JavaScript</span>
-      </a>
-      <a class="more-row" target="_blank" rel="noopener noreferrer" href="https://github.com/souravmalviya/stockAvgCalculator">
-        <span class="year">2025</span>
-        <span><span class="more-name">stockAvgCalculator</span> <span class="more-what">position averaging tool</span></span>
-        <span class="more-lang">TypeScript</span>
-      </a>
-      <a class="more-row" target="_blank" rel="noopener noreferrer" href="https://github.com/souravmalviya/Crypto-Web-Wallet">
-        <span class="year">2025</span>
-        <span><span class="more-name">Crypto-Web-Wallet</span> <span class="more-what">browser wallet from scratch</span></span>
-        <span class="more-lang">JavaScript</span>
-      </a>
-      <a class="more-row" target="_blank" rel="noopener noreferrer" href="https://github.com/souravmalviya/courseSellingapp">
-        <span class="year">2025</span>
-        <span><span class="more-name">courseSellingapp</span> <span class="more-what">course marketplace API and UI</span></span>
-        <span class="more-lang">JavaScript</span>
-      </a>
-      <a class="more-row" target="_blank" rel="noopener noreferrer" href="https://github.com/souravmalviya/Trash-Tech">
-        <span class="year">2024</span>
-        <span><span class="more-name">Trash-Tech</span> <span class="more-what">waste segregation assistant</span></span>
-        <span class="more-lang">Python</span>
-      </a>
-      <a class="more-row" target="_blank" rel="noopener noreferrer" href="https://github.com/souravmalviya/CSR-Management-Application">
-        <span class="year">2024</span>
-        <span><span class="more-name">CSR-Management-Application</span> <span class="more-what">corporate responsibility tracker</span></span>
-        <span class="more-lang">Python</span>
-      </a>
-    </div>
-  </section>
-
-  <section>
-    <div class="section-head">
-      <h2>Toolkit</h2>
-    </div>
-
-    <div class="kit">
-      <div class="kit-row">
-        <span class="label">Languages</span>
-        <p>TypeScript, JavaScript, Java, Python, SQL</p>
+    <form class="paper invoice needs-js" id="invoice" novalidate autocomplete="off">
+      <h3>Try to get a bad invoice past it</h3>
+      <div class="tries" role="group" aria-label="Invoices to try">
+        <button type="button" data-try="honest">Honest invoice</button>
+        <button type="button" data-try="amount">Raise the amount</button>
+        <button type="button" data-try="name">Fake the supplier</button>
+        <button type="button" data-try="closed">Bill an old order</button>
+        <button type="button" data-try="twice">Send it twice</button>
       </div>
-      <div class="kit-row">
-        <span class="label">Frontend</span>
-        <p>React, Next.js, Tailwind, Zustand, React Query</p>
+      <div class="pair">
+        <fieldset class="lines">
+          <legend>The invoice, all editable</legend>
+          <label><span>Supplier</span><input name="vendor" value="Deccan Freight Lines" spellcheck="false" maxlength="40"></label>
+          <label><span>Invoice no.</span><input name="no" value="DFL-0388" spellcheck="false" maxlength="16"></label>
+          <label><span>Order no.</span><input name="po" value="PO-2026-121" spellcheck="false" maxlength="16"></label>
+          <label><span>Amount, ₹</span><input name="amount" value="42,000" inputmode="numeric" maxlength="14"></label>
+        </fieldset>
+        <div class="ledger">
+          <table>
+            <caption>What the company ordered</caption>
+            <thead><tr><th scope="col">Order and supplier</th><th scope="col">Amount</th></tr></thead>
+            <tbody id="orders"></tbody>
+          </table>
+        </div>
       </div>
-      <div class="kit-row">
-        <span class="label">Backend</span>
-        <p>Node.js, Express, Spring Boot, Prisma, REST APIs</p>
-      </div>
-      <div class="kit-row">
-        <span class="label">Data</span>
-        <p>Postgres, MongoDB, MySQL, Redis, ChromaDB</p>
-      </div>
-      <div class="kit-row">
-        <span class="label">AI</span>
-        <p>LLM pipelines, RAG, embeddings, multi-agent orchestration</p>
-      </div>
-      <div class="kit-row">
-        <span class="label">Infra</span>
-        <p>Docker, Kubernetes, AWS, Vercel, Railway, BullMQ</p>
-      </div>
+      <p class="press"><button class="go" type="submit">Send the invoice</button> <button class="undo" type="button" id="invoice-reset">Start over</button></p>
+    </form>
+  </article>
+  <div class="hole peek"></div>
+  <div class="panel verity more">
+    <div class="paper invoice result needs-js" id="invoice-result">
+      <ol class="checks"></ol>
+      <div class="verdict" role="status"></div>
     </div>
-  </section>
+    <p class="fine needs-js">This runs Verity&rsquo;s real rules in your browser. The companies are made up.</p>
 
-  <footer>
-    <p>Open to backend and full-stack work, especially anything where correctness matters more than novelty.</p>
-    <a class="footer-mail email-obf" data-user="souravmalviya08" data-domain="gmail.com">souravmalviya08 [at] gmail [dot] com</a>
-  </footer>
+    <dl class="facts">
+      <div><dt>Sent twice, paid once</dt><dd>Every file gets a SHA-256 fingerprint on arrival, so a repeat is caught before the AI even reads it.</dd></div>
+      <div><dt>No guessing</dt><dd>If a name could mean two suppliers, a person picks. The code never takes the first match.</dd></div>
+      <div><dt>Safe to crash</dt><dd>Each job gets three attempts. If a retry arrives after the work is done, it&rsquo;s skipped.</dd></div>
+      <div><dt>Any ERP</dt><dd>One adapter with seven operations talks to the company&rsquo;s system. I built a small ERP to test it against.</dd></div>
+    </dl>
+    <p class="made" data-code="github.com/souravmalviya/FinAP-AR">TypeScript, Next.js, Express, PostgreSQL, Prisma, BullMQ, Redis, S3. Started July 2026.</p>
+    <p class="acts">
+      <a class="btn" href="https://github.com/souravmalviya/FinAP-AR" target="_blank" rel="noopener noreferrer">Read the code</a>
+      <a class="btn line" href="https://verity-ap-ar.vercel.app" target="_blank" rel="noopener noreferrer">Open Verity (sign-in page)</a>
+      <a class="btn line" href="https://github.com/souravmalviya/mini-ERP" target="_blank" rel="noopener noreferrer">The test ERP</a>
+    </p>
+  </div>
+</section>
+
+<section class="stop" data-stop="bilty" data-side="right">
+  <div class="hole"></div>
+  <article class="panel bilty" id="bilty">
+    <p class="box-no">BLTU 202612 <b>6</b></p>
+    <h2 class="name">Bilty</h2>
+    <p class="lead">Three AI agents bid to move your container.</p>
+    <p>In India, every truckload travels on a bilty (<span lang="hi">बिल्टी</span>), the lorry receipt. Here a broker agent takes the load, three carrier agents bid, and one counter-offer goes out. The language model writes the messages. Fixed rules pick the winner, and the money waits in escrow until the receiver signs.</p>
+
+    <form class="paper receipt needs-js" id="load" autocomplete="off">
+      <h3>Run a load, then sign for it</h3>
+      <div class="pair">
+        <label class="stack"><span>Route</span>
+          <select name="lane"></select></label>
+        <fieldset class="stack pick"><legend>Container</legend>
+          <label><input type="radio" name="size" value="20ft"><span>20 ft</span></label>
+          <label><input type="radio" name="size" value="40ft" checked><span>40 ft</span></label>
+        </fieldset>
+      </div>
+      <label class="stack slide"><span>How often Hustler&rsquo;s trucks arrive on time <b id="ontime-out">80%</b></span>
+        <input type="range" name="ontime" min="0" max="100" step="5" value="80"></label>
+      <p class="press"><button class="go" type="submit">Ask for bids</button></p>
+    </form>
+  </article>
+  <div class="hole peek"></div>
+  <div class="panel bilty more">
+    <div class="paper receipt result needs-js" id="load-result">
+      <div class="slip"></div>
+      <div class="verdict" role="status"></div>
+      <div class="slip"></div>
+    </div>
+    <p class="fine needs-js">This runs Bilty&rsquo;s real pricing and award rules in your browser. The track records are made up, and so is the money.</p>
+
+    <dl class="facts">
+      <div><dt>Built alone in four days</dt><dd>Made for ETHGlobal Agentic Markets, 3 to 6 December 2026.</dd></div>
+      <div><dt>The model never moves money</dt><dd>Eight rules decide the award. Every amount the model writes is checked against them, with a plain template as backup.</dd></div>
+      <div><dt>Real escrow, test money</dt><dd>Follow one job on Hedera&rsquo;s test network: <a href="https://hashscan.io/testnet/transaction/0x8923a672761e16ab680e4ec3d4343a59bf5db4244865bfc71147bc69285aba2e" target="_blank" rel="noopener noreferrer">money locked</a>, <a href="https://hashscan.io/testnet/transaction/0x19a90538443deeda0ee0bde105b25c1a05bc2a914862c5fd816aeea98ee1ed71" target="_blank" rel="noopener noreferrer">30% at pickup</a>, <a href="https://hashscan.io/testnet/transaction/0x03d899c228dd23e5358f9944ec8015f2a220d45894d5d374f93c6ef59b5dcf13" target="_blank" rel="noopener noreferrer">70% on signature</a>.</dd></div>
+      <div><dt>It watches its own wallet</dt><dd>The broker earns a 5% fee, books its own costs, and raises the fee when it has under two weeks of money left.</dd></div>
+    </dl>
+    <p class="made" data-code="github.com/souravmalviya/bilty">TypeScript, Solidity, Next.js, Express, Hedera, ENS, x402, Hardhat.</p>
+    <p class="acts">
+      <a class="btn" href="https://github.com/souravmalviya/bilty" target="_blank" rel="noopener noreferrer">Read the code</a>
+      <a class="btn line" href="https://bilty-freight.vercel.app" target="_blank" rel="noopener noreferrer">Open Bilty</a>
+    </p>
+  </div>
+</section>
+
+<section class="stop" data-stop="faregate" data-side="left">
+  <div class="hole"></div>
+  <article class="panel faregate" id="faregate">
+    <p class="box-no">FRGU 202609 <b>5</b></p>
+    <h2 class="name">Faregate</h2>
+    <p class="lead">A turnstile for AI agents that spend money.</p>
+    <p>An AI agent that buys data should have a budget, not a blank cheque. Faregate checks what the agent&rsquo;s owner allowed, prices the question, stops for a person when it costs too much, and only then takes payment. The owner can shut the gate at any moment.</p>
+
+    <form class="paper pass needs-js" id="pass" autocomplete="off">
+      <h3>Send the agent to the gate</h3>
+      <div class="pair">
+        <div class="ask">
+          <label class="stack"><span>The agent wants</span><select name="resource"></select></label>
+          <label class="stack slide"><span>Looking back <b id="days-out">30 days</b></span>
+            <input type="range" name="days" min="1" max="365" value="30"></label>
+          <p class="price">Price <b id="price-out">$0.0360</b></p>
+        </div>
+        <div class="allow">
+          <h4>Its owner allows</h4>
+          <ul>
+            <li>Balances, transfers and activity</li>
+            <li>Up to $0.10 a question</li>
+            <li>Up to $1.00 a day</li>
+            <li>Over $0.02, ask a person first</li>
+          </ul>
+          <p class="spent"><span id="spent-out">$0.90 spent today</span><i class="meter"><i id="spent-bar"></i></i></p>
+        </div>
+      </div>
+      <p class="press"><button class="go" type="submit">Send the agent</button> <button class="undo" type="button" id="revoke">Revoke the agent</button></p>
+    </form>
+  </article>
+  <div class="hole peek"></div>
+  <div class="panel faregate more">
+    <div class="paper pass result needs-js" id="pass-result">
+      <ol class="checks"></ol>
+      <div class="verdict" role="status"></div>
+    </div>
+    <p class="fine needs-js">This runs Faregate&rsquo;s real policy and prices in your browser. No money moves.</p>
+
+    <dl class="facts">
+      <div><dt>Revoking always wins</dt><dd>Cut an agent off and the gate refuses it, even if it&rsquo;s holding an approved quote.</dd></div>
+      <div><dt>Tested against the real thing</dt><dd>142 automated tests in the repo, and 26 of 26 checks passed on the live test networks.</dd></div>
+      <div><dt>Pays like a machine</dt><dd>The gate answers &ldquo;402 Payment Required&rdquo;, the agent signs a stablecoin transfer, and fractions of a cent settle on Hedera.</dd></div>
+      <div><dt>A name instead of a key</dt><dd>Each agent is an ENS name. Its limits live on that name, and the gate reads them fresh on every request.</dd></div>
+    </dl>
+    <p class="made" data-code="github.com/souravmalviya/web3Faregate">TypeScript, Express, Next.js, x402, Hedera, ENS, The Graph. Built for ETHGlobal Online 2026.</p>
+    <p class="acts">
+      <a class="btn" href="https://github.com/souravmalviya/web3Faregate" target="_blank" rel="noopener noreferrer">Read the code</a>
+      <a class="btn line" href="https://web3-faregate-web.vercel.app" target="_blank" rel="noopener noreferrer">Open Faregate</a>
+    </p>
+  </div>
+</section>
+
+<section class="stop" data-stop="work" data-side="right">
+  <div class="hole"></div>
+  <article class="panel jobs" id="experience">
+    <h2>Where I&rsquo;ve worked</h2>
+
+    <section class="role" data-role="0">
+      <h3>Morningstar</h3>
+      <p class="when"><span>Software Engineer, Indexes Technology</span><br><span>October 2026 to now, Navi Mumbai</span></p>
+      <ul>
+        <li>Compare index data in Python and SQL across hundreds of millions of PostgreSQL rows, with rules that explain why rows differ.</li>
+        <li>Run data quality checks on AWS (ECS, Lambda, EventBridge), deployed with Terraform, Docker and CI/CD.</li>
+        <li>Build analyst screens in Vue.js on FastAPI and Step Functions, including an approval flow with an audit trail.</li>
+        <li>Wrote a Python command-line loader that copies tables in parallel and picks up from its last checkpoint.</li>
+      </ul>
+    </section>
+
+    <section class="role" data-role="1">
+      <h3>Onclusive</h3>
+      <p class="when"><span>Analyst, then Software Engineer</span><br><span>May 2024 to October 2026, Navi Mumbai</span></p>
+      <ul>
+        <li>Owned the vendor content pipeline: 30+ sources and over 200,000 events a day through AWS Lambda, S3 and Kafka.</li>
+        <li>Moved feeds from FTP to SFTP, and Lambdas from code to Docker images, with no production downtime.</li>
+        <li>Built a question-answering tool over internal documents (RAG) that cut search time in half.</li>
+        <li>Won the Go-Getter Award and the Master of Craft Award in 2025.</li>
+      </ul>
+    </section>
+
+    <section class="role" data-role="2">
+      <h3>Tvelp and Bargad.ai</h3>
+      <p class="when"><span>Software engineering intern</span><br><span>2023 to 2024</span></p>
+      <ul>
+        <li>Built REST APIs in Java and Spring Boot, with a Drools rule engine deciding eligibility, order checks and rewards.</li>
+      </ul>
+    </section>
+
+    <h3 class="bay-title">What I used, and where</h3>
+    <div class="bay-wrap"><table class="bay">
+      <thead><tr><td></td><th scope="col"><span>Morningstar</span></th><th scope="col"><span>Onclusive</span></th><th scope="col"><span>Internships</span></th><th scope="col"><span>Verity</span></th><th scope="col"><span>Bilty</span></th><th scope="col"><span>Faregate</span></th></tr></thead>
+      <tbody>
+        <tr><th scope="row">Python</th><td><i>yes</i></td><td></td><td></td><td></td><td></td><td></td></tr>
+        <tr><th scope="row">TypeScript, Node.js</th><td></td><td><i>yes</i></td><td></td><td><i>yes</i></td><td><i>yes</i></td><td><i>yes</i></td></tr>
+        <tr><th scope="row">Java, Spring Boot</th><td></td><td></td><td><i>yes</i></td><td></td><td></td><td></td></tr>
+        <tr><th scope="row">PostgreSQL, SQL</th><td><i>yes</i></td><td></td><td></td><td><i>yes</i></td><td></td><td></td></tr>
+        <tr><th scope="row">Kafka</th><td></td><td><i>yes</i></td><td></td><td></td><td></td><td></td></tr>
+        <tr><th scope="row">Redis, BullMQ</th><td></td><td></td><td></td><td><i>yes</i></td><td></td><td></td></tr>
+        <tr><th scope="row">AWS</th><td><i>yes</i></td><td><i>yes</i></td><td></td><td><i>yes</i></td><td></td><td></td></tr>
+        <tr><th scope="row">Terraform</th><td><i>yes</i></td><td></td><td></td><td></td><td></td><td></td></tr>
+        <tr><th scope="row">Docker</th><td><i>yes</i></td><td><i>yes</i></td><td></td><td><i>yes</i></td><td></td><td></td></tr>
+        <tr><th scope="row">CI/CD</th><td><i>yes</i></td><td><i>yes</i></td><td></td><td></td><td><i>yes</i></td><td><i>yes</i></td></tr>
+        <tr><th scope="row">React, Next.js</th><td></td><td><i>yes</i></td><td><i>yes</i></td><td><i>yes</i></td><td><i>yes</i></td><td><i>yes</i></td></tr>
+        <tr><th scope="row">Vue.js, FastAPI</th><td><i>yes</i></td><td></td><td></td><td></td><td></td><td></td></tr>
+        <tr><th scope="row">Language models</th><td></td><td><i>yes</i></td><td></td><td><i>yes</i></td><td><i>yes</i></td><td><i>yes</i></td></tr>
+        <tr><th scope="row">Rule engines</th><td></td><td></td><td><i>yes</i></td><td><i>yes</i></td><td><i>yes</i></td><td><i>yes</i></td></tr>
+        <tr><th scope="row">Solidity, x402, ENS</th><td></td><td></td><td></td><td></td><td><i>yes</i></td><td><i>yes</i></td></tr>
+      </tbody>
+    </table></div>
+
+    <dl class="facts plain">
+      <div><dt>Degree</dt><dd>B.Tech in Computer Engineering, Ramrao Adik Institute of Technology, Navi Mumbai, 2020 to 2024.</dd></div>
+      <div><dt>Hackathons</dt><dd>1st place, Inter-College Fintech Hackathon (170+ participants). 2nd place, SRIJAN 2023 National Project Competition.</dd></div>
+      <div><dt>Certificates</dt><dd>Azure Fundamentals <span class="code">(AZ-900)</span> and Power Platform Fundamentals <span class="code">(PL-900)</span>.</dd></div>
+      <div class="print-only"><dt>Tools</dt><dd>Python, TypeScript, Java, SQL, PostgreSQL, Kafka, Redis, AWS, Terraform, Docker, CI/CD, FastAPI, Spring Boot, Node.js, React, Next.js, Vue.js, Solidity.</dd></div>
+    </dl>
+    <p class="acts needs-js"><button class="btn line" type="button" id="print">Print this as a one-page résumé</button></p>
+  </article>
+</section>
+
+<section class="stop" data-stop="contact" data-side="left">
+  <div class="hole"></div>
+  <article class="panel contact" id="contact">
+    <h2>Write to me</h2>
+    <p class="lead">About a role, a project or a hackathon. <span class="needs-js">Your message opens in your own email app, so you keep a copy.</span></p>
+
+    <form class="paper label needs-js" id="write">
+      <p class="to"><b>To</b> <span>Sourav Malviya<br>Navi Mumbai, India</span> <small id="clock"></small></p>
+      <fieldset class="about"><legend>About</legend>
+        <label><input type="radio" name="about" value="A role for you" checked><span>A role</span></label>
+        <label><input type="radio" name="about" value="A project for you"><span>A project</span></label>
+        <label><input type="radio" name="about" value="A hackathon"><span>A hackathon</span></label>
+        <label><input type="radio" name="about" value="Hello from your portfolio"><span>Just hello</span></label>
+      </fieldset>
+      <label class="stack"><span>From</span><input name="from" autocomplete="name" placeholder="Your name" maxlength="80"></label>
+      <label class="stack"><span>Message</span><textarea name="message" rows="5" maxlength="1500" placeholder="What are you working on?"></textarea></label>
+      <p class="press">
+        <button class="go" type="submit">Open in my email app</button>
+        <a class="undo" id="gmail" href="https://mail.google.com/mail/" target="_blank" rel="noopener noreferrer">Open in Gmail</a>
+        <button class="undo" type="button" id="copy-message">Copy message</button>
+      </p>
+      <p class="note" role="status" id="write-note"></p>
+    </form>
+
+    <p class="address"><a class="mail" data-user="souravmalviya08" data-domain="gmail.com">souravmalviya08 [at] gmail [dot] com</a>
+      <button class="btn line needs-js" type="button" id="copy-address">Copy address</button></p>
+    <ul class="elsewhere">
+      <li><a href="https://www.linkedin.com/in/souravmalviya" target="_blank" rel="noopener noreferrer me">LinkedIn</a></li>
+      <li><a href="https://github.com/souravmalviya" target="_blank" rel="noopener noreferrer me">GitHub</a></li>
+      <li><a href="https://x.com/SouravMalv30395" target="_blank" rel="noopener noreferrer me">X</a></li>
+    </ul>
+  </article>
+</section>
 
 </main>
 
-<script>
-  (function () {
-    var root = document.documentElement;
-    var btn = document.getElementById("theme-toggle");
-    var label = document.getElementById("theme-label");
-    var sun = document.getElementById("icon-sun");
-    var moon = document.getElementById("icon-moon");
-    var mq = window.matchMedia("(prefers-color-scheme: dark)");
+<footer class="end">
+  <p>The port is drawn live in hand-written WebGL, with no 3D library, model files or images, so the whole page is about 120&nbsp;KB to download. The container numbers are made up, but their check digits are right. <a href="https://github.com/souravmalviya/myportfolio" target="_blank" rel="noopener noreferrer">See how it&rsquo;s built</a>.</p>
+</footer>
 
-    var stored = null;
-    try { stored = localStorage.getItem("theme"); } catch (e) { stored = null; }
-    if (stored === "dark" || stored === "light") root.setAttribute("data-theme", stored);
-
-    // What the page looks like right now, whether or not a choice was stamped.
-    function current() {
-      var stamp = root.getAttribute("data-theme");
-      if (stamp === "dark" || stamp === "light") return stamp;
-      return mq.matches ? "dark" : "light";
-    }
-
-    // The button names the theme you get by pressing it, not the one you are in.
-    function render() {
-      var next = current() === "dark" ? "light" : "dark";
-      label.textContent = next === "light" ? "Light" : "Dark";
-      sun.hidden = next !== "light";
-      moon.hidden = next !== "dark";
-      btn.setAttribute("aria-label", "Switch to " + next + " theme");
-    }
-
-    btn.addEventListener("click", function () {
-      var next = current() === "dark" ? "light" : "dark";
-      root.setAttribute("data-theme", next);
-      try { localStorage.setItem("theme", next); } catch (e) {}
-      render();
-    });
-
-    // Follow the system while the viewer has not made a choice of their own.
-    var onSystemChange = function () {
-      if (!root.getAttribute("data-theme")) render();
-    };
-    if (mq.addEventListener) { mq.addEventListener("change", onSystemChange); }
-    else if (mq.addListener) { mq.addListener(onSystemChange); }
-
-    // A host page can stamp data-theme itself, so keep the label honest either way.
-    if (window.MutationObserver) {
-      new MutationObserver(render).observe(root, {
-        attributes: true,
-        attributeFilter: ["data-theme"]
-      });
-    }
-
-    render();
-  })();
-
-  // The address is never written out whole in the markup, so a harvester
-  // scraping the page source finds no address-shaped string. Readers with
-  // scripting off still get the spelled-out form already in the HTML.
-  (function () {
-    var at = String.fromCharCode(64);
-    var els = document.querySelectorAll(".email-obf");
-    for (var i = 0; i < els.length; i++) {
-      var el = els[i];
-      var user = el.getAttribute("data-user");
-      var domain = el.getAttribute("data-domain");
-      if (!user || !domain) continue;
-      var address = user + at + domain;
-      el.textContent = address;
-      el.setAttribute("href", "mailto:" + address);
-    }
-  })();
-</script>
 </body>
 </html>
