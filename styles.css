@@ -78,7 +78,7 @@ html:not(.js) .needs-js { display: none !important; }
 .top nav { display: flex; gap: inherit; }
 .tool { position: relative; display: inline-flex; align-items: center; justify-content: center; gap: .5rem; min-width: 2.75rem; height: 2.75rem; padding: 0 .5rem; border: 1.5px solid var(--edge); border-radius: var(--r); background: none; font-weight: 550; }
 .tool + .tool { margin-left: calc(.5rem - var(--gap)); }
-.tool:hover { border-color: var(--ink); background: var(--lit); }
+@media (hover: hover) { .tool:hover { border-color: var(--ink); background: var(--lit); } } /* on a touch screen it would stay after the tap */
 .tool svg { width: 1.5rem; height: 1.5rem; fill: none; stroke: currentColor; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; }
 .tool .beam { opacity: 0; }
 .tool[aria-pressed="true"] .beam { opacity: 1; }
@@ -86,6 +86,13 @@ html:not(.js) .needs-js { display: none !important; }
 html:not(.live) .sound, html:not([data-at="top"]) .sound { visibility: hidden; } .flat .sound { display: none; } /* only the first screen has sound */
 .tool[aria-pressed="true"] .shade { fill: currentColor; }
 .jump { padding: 0 .75rem; white-space: nowrap; }
+.tool.burger { display: none; } /* phones only, see "small screens" */
+.burger path { transition: transform .2s, opacity .1s; }
+.burger path:first-child { transform-origin: 12px 7px; } .burger path:last-child { transform-origin: 12px 17px; }
+.burger[aria-expanded="true"] { border-color: var(--ink); background: var(--lit); }
+.burger[aria-expanded="true"] path { opacity: 0; } /* the three lines turn into a cross */
+.burger[aria-expanded="true"] path:first-child { opacity: 1; transform: translateY(5px) rotate(45deg); }
+.burger[aria-expanded="true"] path:last-child { opacity: 1; transform: translateY(-5px) rotate(-45deg); }
 
 /* ------------------------------------------------------------ the speech bubble */
 .says { position: fixed; left: 0; top: 0; z-index: -1; width: max-content; padding: .55rem .95rem .6rem; border: 0; border-radius: 1.15rem; background: var(--bubble); color: #2e0714; font-size: 1rem; font-weight: 600; line-height: 1.35; text-align: left; visibility: hidden; opacity: 0; scale: .86; transition: opacity .14s, scale .2s, visibility 0s .2s; }
@@ -247,15 +254,21 @@ legend, .field span { display: block; padding: 0; margin-bottom: .375rem; font-w
 @media (max-width: 55.99em) { .jump { display: none; } }
 @media (max-width: 47.99em) {
   .top { --gap: 1rem; padding: 0 1.25rem; }
-  .top .me { font-size: 0; } .top .me::after { content: "Sourav"; font-size: 1.1875rem; }
+  .js .tool.burger { display: inline-flex; order: 1; margin-left: calc(.5rem - var(--gap)); } /* the links are behind it, in a panel under the header */
+  .js .top nav { position: absolute; inset: 100% 0 auto; display: block; padding: 0 1.25rem .5rem; background: var(--wall); border-radius: 0 0 var(--R) var(--R); visibility: hidden; opacity: 0; translate: 0 -.75rem; transition: opacity .16s, translate .2s, visibility 0s .2s; }
+  .js .top nav a { display: block; padding: .875rem 0; border-top: 1.5px solid var(--edge); font-size: 1.1875rem; font-weight: 600; }
+  .js .top nav a[aria-current] { color: var(--paint); }
+  .js .top.open nav { visibility: visible; opacity: 1; translate: 0; transition-delay: 0s; }
+  .js .top.open::before { opacity: 1; }
+  .js .top.open::after { content: ""; position: fixed; inset: var(--bar) 0 0; z-index: -2; background: rgba(40, 10, 16, .5); } /* the page behind; a tap on it closes the panel */
+  .live:not(.away) .top .me, html:not([data-at="top"]) .sound { display: none; }
+  html:not(.js) .top .me { display: none; } html:not(.js) .top nav { flex: 1; justify-content: space-between; }
 }
 @media (max-width: 27em) {
-  .top { --gap: .55rem; padding: 0 1rem; font-size: .9375rem; } .top .me { display: none; } .top nav { flex: 1; justify-content: space-between; } .tool { min-width: 2.2rem; padding: 0 .3rem; } .tool + .tool { margin-left: 0; }
   .projects > li, .job { grid-template-columns: 1fr; } .projects > li > *, .projects > li > .when, .projects > li > .made, .projects > li > .links, .job > .when { grid-column: 1; grid-row: auto; }
   .projects > li > .when, .projects > li > .links { justify-self: start; } .projects > li > .links { margin-top: .15rem; }
   .rest > div, .skills > div { grid-template-columns: 1fr; }
 }
-@media (max-width: 24em) { .top { --gap: .45rem; padding: 0 .7rem; font-size: .8125rem; } .tool { min-width: 2rem; padding: 0 .2rem; } }
 
 /* ------------- without WebGL (.flat) or without JavaScript: a picture of the room */
 @media screen {

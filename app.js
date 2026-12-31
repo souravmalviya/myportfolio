@@ -1,6 +1,6 @@
 /* Everything on the page that moves or answers. scene.js draws the room; this file decides what happens in it.
  *
- *   Mood      day or night, by the clock in Navi Mumbai or by the lamp
+ *   Mood      day or night, by the clock in Mumbai or by the lamp
  *   Sound     the voice and the lamp's switch, on the first screen only; nothing plays before the first click
  *   Laptop    the small screen: code, a skill, or the message a visitor is writing
  *   Monitor   how each project is built: six blocks, the links between them, one sentence per step
@@ -1138,7 +1138,7 @@
     resize();
   }
 
-  /** The clock on the left wall shows the real time in Navi Mumbai, and its second hand ticks. */
+  /** The clock on the left wall shows the real time in Mumbai, and its second hand ticks. */
   function setHands() {
     const s = (Date.now() / 1000 + 19800) % 43200, beat = floor(s) - 1 + ramp(0, 0.14, s % 1);
     now.hour = (s / 43200) * 2 * PI;
@@ -1304,7 +1304,7 @@
     }
 
     const time = new Intl.DateTimeFormat('en-IN', { hour: 'numeric', minute: '2-digit', hour12: true, timeZone: 'Asia/Kolkata' });
-    const tell = () => { $('#clock').textContent = `It’s ${time.format(new Date()).toLowerCase().replace(/\s/, '\u00a0')} here in Navi\u00a0Mumbai.`; };
+    const tell = () => { $('#clock').textContent = `It’s ${time.format(new Date()).toLowerCase().replace(/\s/, '\u00a0')} here in Mumbai.`; };
     tell();
     setInterval(tell, 20000);
     compose();
@@ -1320,6 +1320,27 @@
     };
   })();
   $('#pause').addEventListener('click', pause);
+
+  // ==================================================================== menu
+  (function () { // on a phone the four links are behind one button
+    const bar = $('.top'), button = $('#burger');
+    let from = 0; // how far the page was scrolled when the menu was opened
+    const isOpen = () => bar.classList.contains('open');
+    function set(open) {
+      bar.classList.toggle('open', open);
+      button.setAttribute('aria-expanded', String(open));
+      from = scrollY;
+    }
+    button.addEventListener('click', () => set(!isOpen()));
+    bar.addEventListener('click', (e) => { if (isOpen() && (e.target === bar || e.target.closest('a'))) set(false); }); // the page behind it, or a link
+    bar.addEventListener('focusout', (e) => { if (isOpen() && e.relatedTarget && !bar.contains(e.relatedTarget)) set(false); });
+    addEventListener('scroll', () => { if (isOpen() && abs(scrollY - from) > 40) set(false); }, { passive: true });
+    addEventListener('keydown', (e) => {
+      if (e.key !== 'Escape' || !isOpen()) return;
+      set(false);
+      button.focus();
+    });
+  })();
 
   // ================================================================ jump box
   (function () {
