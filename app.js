@@ -1571,7 +1571,7 @@
   start().catch(giveUp);
 
   if (location.search === '?check') { // to see on a phone itself what works there
-    window.report = () => ({ gl: room && room.gl, trouble, ready, frames: pace.frame, scale: pace.scale, paused: calm.paused });
+    window.report = () => ({ gl: room && room.gl, trouble: trouble || (room && room.trouble), ready, frames: pace.frame, scale: pace.scale, paused: calm.paused });
     document.head.append(el('script', { src: 'check.js' }));
   }
 })();

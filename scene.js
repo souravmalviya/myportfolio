@@ -695,12 +695,16 @@ window.Room = (function () {
       return textureGrad(uTurned, vec2(dot(u, q), dot(v, q)), ux * .7, uy * .7).rgb;
     }
 
+    /** How well the view i sees this place. Not a list: the drivers of some phones refuse one that is made here. */
+    float see(int i) {
+      return i == 0 ? vAhead.x : i == 1 ? vAhead.y : i == 2 ? vAhead.z : i == 3 ? vAround.x : i == 4 ? vAround.y : vAround.z;
+    }
+
     /** What the six views together show here. f: what the picture shows. */
     vec3 around(vec4 f) {
-      float see[6] = float[6](vAhead.x, vAhead.y, vAhead.z, vAround.x, vAround.y, vAround.z);
       vec3 n = normalize(vFacing), sx = dFdx(vRest), sy = dFdy(vRest);
       float here = vExact, solid = mix(smoothstep(.75, .98, textureLod(uFigure, spot(picture(vRest)), 3.).a), f.a, here); // its soft rim counts from HOME only
-      float ahead = dot(n, uFrom[0]), first = uNear[0] * mix(see[0] * smoothstep(.1, .42, ahead), 1., here) * solid;
+      float ahead = dot(n, uFrom[0]), first = uNear[0] * mix(see(0) * smoothstep(.1, .42, ahead), 1., here) * solid;
       // When the head turns a little, what comes into sight at the edge gets the colours just inside the picture's edge.
       float edge = uClose * smoothstep(-.5, -.3, ahead) * smoothstep(.5, .3, ahead) * (1. - here);
       if (edge > 0.) {
@@ -715,12 +719,12 @@ window.Room = (function () {
       float ears = vEar * (1. - here) * smoothstep(.3, .8, uNear[0]);
       float under = smoothstep(-.78, -.92, n.y) * smoothstep(116.5, 117.5, vRest.y) * smoothstep(6.3, 7.3, abs(vRest.x)) * smoothstep(.25, .1, dot(n, uFrom[0])) * (1. - here);
       vec3 one = f.rgb / max(f.a, .01);
-      float all = first * (ahead + .05) + uSpare[0] * see[0] * solid * smoothstep(.08, .5, ahead);
+      float all = first * (ahead + .05) + uSpare[0] * see(0) * solid * smoothstep(.08, .5, ahead);
       all *= mix(1., smoothstep(.45, .6, one.r), ears) * mix(1., smoothstep(.5, .3, one.r), under);
       vec3 sum = one * all;
       for (int i = 1; i < 6; i++) {
         float facing = max(0., dot(n, uFrom[i]));
-        float w = see[i] * (uNear[i] * (facing + .02) + uSpare[i] * smoothstep(.08, .5, facing)) * (1. - first);
+        float w = see(i) * (uNear[i] * (facing + .02) + uSpare[i] * smoothstep(.08, .5, facing)) * (1. - first);
         if (w < 1e-6) continue;
         one = shown(i, sx, sy);
         w *= mix(1., smoothstep(.45, .6, one.r), ears) * mix(1., smoothstep(.5, .3, one.r), under);
@@ -728,12 +732,12 @@ window.Room = (function () {
         all += w;
       }
       if (all < 1e-5) { // none of those nearby shows it: any that does
-        float w = see[0] * solid * 1e-5;
+        float w = see(0) * solid * 1e-5;
         sum += w * f.rgb / max(f.a, .01);
         all += w;
         for (int i = 1; i < 6; i++) {
-          if (see[i] < .05) continue;
-          w = see[i] * 1e-5;
+          if (see(i) < .05) continue;
+          w = see(i) * 1e-5;
           sum += w * shown(i, sx, sy);
           all += w;
         }
@@ -775,6 +779,12 @@ window.Room = (function () {
       if (there < .004) discard;
       colour = vec4(relit(own, n, vPlace.y) * there, there);
     }`;
+
+  // Should a driver refuse all that: the picture alone, which is right from the front and stretched from the sides, and plain hair where it shows none.
+  const PLAIN_FRAGMENT = FIGURE_FRAGMENT.replace(/vec3 around\(vec4 f\) \{[\s\S]*?\n    \}/, `vec3 around(vec4 f) {
+      float hair = vHead * smoothstep(114., 119., vRest.y) * (1. - vEar) * (1. - vAhead.x * f.a) * (1. - vExact);
+      return mix(f.rgb / max(f.a, .01), vec3(.09, .07, .07), hair);
+    }`);
 
   // ============================================================== model file
   /** Building the room takes a moment. This lets the page answer in between. */
@@ -1467,11 +1477,18 @@ window.Room = (function () {
       gl.bindVertexArray(null);
     }
 
-    for (const name in started) programs[name] = await finish(started[name]);
+    let trouble = '';
+    for (const name in started) {
+      programs[name] = await finish(started[name]).catch((reason) => {
+        if (name !== 'figure') throw reason;
+        trouble = reason.message;
+        return finish(compile(FIGURE_VERTEX, PLAIN_FRAGMENT));
+      });
+    }
     const lit = [programs.shared, ...OWN.map((name) => programs[name])];
 
     return {
-      gl, draw, now, view, info, parts, screens, screen, turnOf, inHead,
+      gl, draw, now, view, info, parts, screens, screen, turnOf, inHead, trouble,
       blocks: blocks.set,
       /** Puts the name on the wall: a black canvas with white letters, and where it goes, in cm: x, y, width, height. */
       paint(picture, box) {
