@@ -1,6 +1,6 @@
 # Sourav Malviya, portfolio
 
-One page, set in my room: me at the desk, my projects explained as 3D diagrams on the monitor, and a form that opens a ready message. Live at https://myportfolio-delta-pearl-92.vercel.app
+One page, set in my room: me at the desk, my projects explained as 3D diagrams on the monitor, and a form that opens a ready message. Live at https://www.souravmalviya.com
 
 Things to try: click me and I say something, click the lamp for night, press `Ctrl K` to jump anywhere, and type in the contact form and watch the laptop.
 
