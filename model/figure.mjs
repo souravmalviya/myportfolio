@@ -314,9 +314,9 @@ const cuffs = [
   [696, 694, 687, 712],
   [704, 697, 694, 721],
   [735, 693, 705, 728],
-  [752, 663, 716, 717],
-  [765, 658, 729, 720],
-  [795, 672, 752, 731],
+  [752, 663, 716, 711],
+  [765, 658, 729, 712],
+  [795, 672, 752, 727],
   [829, 700, 784, 746],
   [847, 723, 812, 752],
   [712, 730, 699, 747],
@@ -427,15 +427,26 @@ function seam(A, B, a, b) {
       }
     }
 }
+/** The arms reach forward to the desk, and the sleeves go with them. From the first camera that changes nothing. */
+const forward = ([x, y, z]) => {
+  const down = ((Math.abs(x) - 17) * 0.389 - (y - 97) * 0.784 + (z + 5.5) * 0.481) / 18.5; // 0 at the shoulder, 1 at the hem
+  return 3 * smooth(0.2, 1, down) * smooth(14.5, 19, Math.abs(x));
+};
 export function dress(B) {
   // B: the parts from body.mjs
   const out = {};
   for (const [k, o] of Object.entries(B)) {
+    if (k.startsWith('arm')) {
+      out[k] = { ...o, mesh: { ...o.mesh } }; // made to fit already
+      continue;
+    }
     const m = o.mesh,
       pos = m.pos.slice();
     for (let i = 0; i < pos.length; i += 3) {
-      const [x, y, t] = home([pos[i], pos[i + 1], pos[i + 2]]),
-        q = rubber(x, y);
+      const p = [pos[i], pos[i + 1], pos[i + 2]],
+        [x, y, far] = home(p),
+        q = rubber(x, y),
+        t = far - forward(p);
       if (k === 'chest') {
         const most = lerp(84, 200, smooth(446, 474, q[1]));
         q[0] = clamp(q[0], 1097 - most, 1097 + most);
@@ -493,16 +504,14 @@ export function dress(B) {
         j = (fy * 840 + fx) * 4,
         al = inside
           ? (fig[j + 3] / 255) *
-            (k.startsWith('arm')
-              ? smooth(0.36, 0.5, fig[j + 1] / (fig[j] + 1)) * smooth(90, 130, fig[j])
-              : Math.max(
-                  k === 'chest' ? 1 : 0,
-                  smooth(0.44, 0.32, fig[j + 1] / (fig[j] + 1)),
-                  smooth(102, 96, Math.abs(x - 1097)) * smooth(432, 436, y) * smooth(625, 610, y),
-                ))
+            Math.max(
+              k === 'chest' ? 1 : 0,
+              smooth(0.44, 0.32, fig[j + 1] / (fig[j] + 1)),
+              smooth(102, 96, Math.abs(x - 1097)) * smooth(432, 436, y) * smooth(625, 610, y),
+            )
           : 0,
         hidden = smooth(700, 718, y) * smooth(775, 789, x) * smooth(1393, 1379, x);
-      v[i] = smooth(0.05, 0.6, c / 9) * smooth(0.0, 0.3, f) * al * (1 - hidden);
+      v[i] = k.startsWith('arm') ? 0 : smooth(0.05, 0.6, c / 9) * smooth(0.0, 0.3, f) * al * (1 - hidden);
     }
     m.v = v;
     if (k === 'chest') {

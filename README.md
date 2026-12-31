@@ -16,7 +16,7 @@ Plain HTML, CSS and JavaScript. No framework, no 3D library, no build step.
 | `scene.js` | The renderer: WebGL2 shaders for skin, hair, cloth, glass and light, live shadows, and the reader for `room.bin`. |
 | `figure.webp` | Me from the front, cut out of a picture. The glasses are a layer of their own below it. |
 | `turned.webp` | The same head from five more sides: half left, half right, left, right and behind. |
-| `room.bin` | The room and a 3D model of me: about 67,000 triangles in 365 KB. The loose hair at the edge is grown on arrival. |
+| `room.bin` | The room and a 3D model of me: about 71,000 triangles in 397 KB. The loose hair at the edge is grown on arrival. |
 | `model/` | The scripts and the two pictures that make the three files above: shapes as distance functions, turned into meshes, with the soft light worked out ahead of time. |
 | `Sourav-Malviya-Resume.pdf` | My résumé on one page, for the download buttons. Its source is `resume/resume.html`. |
 | `sounds/` | What the figure says on the first screen, one short recording for each line. Loaded when it's needed. |

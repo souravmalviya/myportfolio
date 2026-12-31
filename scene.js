@@ -125,7 +125,7 @@ window.Room = (function () {
     uniform vec3 uTurn, uNeck;   // the head's yaw, pitch and roll, and what it turns about
     uniform vec2 uTap;           // how far each arm moves with the typing
     uniform float uSide;         // 1 the left arm, -1 the right arm
-    uniform vec4 uKnuckles[4];
+    uniform vec4 uKnuckles[4];  // where each finger bends; w: how far it leans to the side on its way forward
     uniform float uFingers[4];   // how far each finger is down
     ${TURNS}
 
@@ -147,7 +147,7 @@ window.Room = (function () {
     void poseBody(inout vec3 p, inout vec3 n) {
       if (uSide != 0.) for (int i = 0; i < 4; i++) { // the fingers bend at the knuckles
         vec4 k = uKnuckles[i];
-        float w = smoothstep(k.z - .7, k.z + 1.1, p.z) * (1. - smoothstep(1., 1.3, abs(p.x * uSide - k.x)));
+        float w = smoothstep(k.z - .7, k.z + 1.1, p.z) * (1. - smoothstep(1., 1.3, abs(p.x * uSide - k.x - k.w * (p.z - k.z))));
         if (w > 0. && uFingers[i] > .001) {
           mat3 r = turnX(-uFingers[i] * w);
           vec3 o = vec3(p.x, k.y, k.z);
@@ -1258,7 +1258,7 @@ window.Room = (function () {
       const b = cos(pitch) * y + sin(pitch) * d, c = cos(pitch) * d - sin(pitch) * y;
       return [cos(roll) * a + sin(roll) * b, cos(roll) * b - sin(roll) * a, c];
     }
-    const uKnuckles = info.knuckle.flatMap((k) => [...k, 1]);
+    const uKnuckles = info.knuckle.flatMap(([x, y, z, lean = 0]) => [x, y, z, lean]);
     const REST = -0.064; // the head's pitch when it looks at HOME, as in the picture
     const bound = (v, most) => most * tanh(v / most); // no further than that, and no sudden stop
     const step = (a, b, v) => ease(clamp((v - a) / (b - a)));
