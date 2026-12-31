@@ -578,15 +578,14 @@
       },
       onEnd(f) { ended = f; },
       redraw() { dirty = true; },
-      /** The same picture without 3D, for small screens and for browsers without WebGL. */
+      /** The same picture without 3D, for small screens and for browsers without WebGL. Its paint() may be called again. */
       picture(i) {
         const { c, g, w } = sheet(800, 292);
         g.scale(w / W, w / W);
         g.translate(0, -138);
-        draw(g, plans[i], -1, true);
         c.className = 'plan';
         c.setAttribute('aria-hidden', 'true');
-        return c;
+        return { c, paint: () => draw(g, plans[i], -1, true) };
       },
       get shown() { return next; },
       get active() { return max(0, active); },
@@ -1551,8 +1550,13 @@
     layout();
   }
 
-  fonts.then(() => { // small screens and flat pages show each project's plan in the list itself
-    projects.list.forEach((li, i) => $('.when', li).after(monitor.picture(i)));
+  const pictures = projects.list.map((li, i) => { // small screens and flat pages show each project's plan in the list itself
+    const { c, paint } = monitor.picture(i);
+    $('.flow', li).before(c); // at once, so that nothing moves when the fonts arrive
+    return paint;
+  });
+  fonts.then(() => {
+    pictures.forEach((paint) => paint());
     layout();
   });
   addEventListener('scroll', () => { camera.note(); wake(); }, { passive: true });

@@ -106,11 +106,11 @@
   <div class="intro">
     <h1><span>Sourav</span> <span>Malviya</span></h1>
     <p class="role-now">Software Engineer <span>at Morningstar</span></p>
-    <p>I modernize the systems behind a century of market data: pipelines, APIs, cloud and the screens people use. I&nbsp;live in&nbsp;Mumbai.</p>
+    <p>I build pipelines and tools for analysts working with US market data going back to&nbsp;1926. <span class="place">I&nbsp;live in&nbsp;Mumbai.</span></p>
     <p class="acts">
       <a class="btn go" href="#projects">See my projects</a>
-      <a class="btn" href="#contact">Write to me</a>
-      <a class="btn bare" href="Sourav-Malviya-Resume.pdf" download><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.5v11m-4.6-4.3 4.6 4.6 4.6-4.6M4.5 20.5h15"/></svg><span>Download résumé</span></a>
+      <a class="btn" href="Sourav-Malviya-Resume.pdf" download aria-label="Download résumé, PDF"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.5v11m-4.6-4.3 4.6 4.6 4.6-4.6M4.5 20.5h15"/></svg><span>Résumé</span></a>
+      <a class="btn bare" href="#contact">Write to me</a>
     </p>
     <p class="print-only"><span class="mail" data-user="souravmalviya08" data-domain="gmail.com">souravmalviya08 [at] gmail [dot] com</span>, github.com/souravmalviya, linkedin.com/in/souravmalviya</p>
   </div>
@@ -120,14 +120,14 @@
   <div class="window"></div>
   <div class="words">
     <h2>Projects</h2>
-    <p class="lead">In all four, AI reads and explains, and plain code decides.</p>
+    <p class="lead">AI reads and explains in all four; plain code decides. Three are open on GitHub, and I&rsquo;ll show you StockScreener myself.</p>
     <ul class="projects">
       <li id="stockscreener">
         <h3>StockScreener</h3>
         <p class="when">December 2026</p>
-        <p>Rates Indian stocks for swing trading. Every number shows its source, and old ratings are checked against what came next.</p>
-        <p class="made">Python, FastAPI, PostgreSQL, Next.js</p>
+        <p>Rates Indian stocks for paper trading, shows where each number came from, and checks old ratings against what came next.</p>
         <p class="links"><a href="#contact" data-ask="StockScreener">Ask for a demo</a></p>
+        <p class="made">Python, FastAPI, PostgreSQL, Next.js</p>
         <ol class="flow" aria-label="How StockScreener works" data-links="0&gt;1 1&gt;2 2&gt;3 3&gt;4 4&gt;5">
           <li data-kind="data"><b>NSE data</b> arrives, marked with its delay.</li>
           <li data-kind="code"><b>Worker</b> adds source and time to each number.</li>
@@ -140,9 +140,9 @@
       <li id="bilty">
         <h3>Bilty</h3>
         <p class="when">December 2026</p>
-        <p>AI agents that book trucks. Carriers bid, fixed rules pick the winner, and the money waits in escrow until delivery is signed.</p>
-        <p class="made">TypeScript, Next.js, Express, Hedera, ENS</p>
+        <p>AI agents bid on a truckload, fixed rules pick the winner, and escrow pays 30% at pickup and the rest once delivery is signed.</p>
         <p class="links"><a href="https://github.com/souravmalviya/bilty" target="_blank" rel="noopener noreferrer" aria-label="Bilty, code on GitHub">Code</a> <a href="https://bilty-freight.vercel.app" target="_blank" rel="noopener noreferrer" aria-label="Bilty, live site">Live site</a></p>
+        <p class="made">TypeScript, Next.js, Express, Hedera, ENS</p>
         <ol class="flow" aria-label="How Bilty works" data-links="0&gt;1 1&gt;2 2&gt;3 3&gt;4 4&gt;2 5&gt;4">
           <li data-kind="people"><b>Shipper</b> posts a load in plain English.</li>
           <li data-kind="ai"><b>Broker agent</b> asks carriers for bids.</li>
@@ -155,9 +155,9 @@
       <li id="faregate">
         <h3>Faregate</h3>
         <p class="when">September 2026</p>
-        <p>A payment gate for AI agents that buy data. It checks the owner&rsquo;s limits, sets the price and asks a person when it&rsquo;s high.</p>
-        <p class="made">TypeScript, Next.js, Express, x402, Hedera</p>
+        <p>A payment gate for AI agents that buy data. It enforces the owner&rsquo;s limits and asks before paying more than $0.02.</p>
         <p class="links"><a href="https://github.com/souravmalviya/web3Faregate" target="_blank" rel="noopener noreferrer" aria-label="Faregate, code on GitHub">Code</a> <a href="https://web3-faregate-web.vercel.app" target="_blank" rel="noopener noreferrer" aria-label="Faregate, live site">Live site</a></p>
+        <p class="made">TypeScript, Next.js, Express, x402, Hedera</p>
         <ol class="flow" aria-label="How Faregate works" data-links="0&gt;1 1&gt;2 1&gt;3 2&gt;3 3&gt;4 4&gt;5 5&gt;0">
           <li data-kind="ai"><b>AI agent</b> asks for blockchain data.</li>
           <li data-kind="code"><b>Policy</b> checks price, scope and limits.</li>
@@ -170,9 +170,10 @@
       <li id="verity">
         <h3>Verity</h3>
         <p class="when">July 2026</p>
-        <p>Checks supplier invoices before they&rsquo;re paid. AI reads the PDF, then plain code stops whatever doesn&rsquo;t match the records.</p>
-        <p class="made">TypeScript, Next.js, PostgreSQL, Redis, S3</p>
+        <p>Checks supplier invoices against the order before they&rsquo;re paid.</p>
         <p class="links"><a href="https://github.com/souravmalviya/FinAP-AR" target="_blank" rel="noopener noreferrer" aria-label="Verity, code on GitHub">Code</a> <a href="https://verity-ap-ar.vercel.app" target="_blank" rel="noopener noreferrer" aria-label="Verity, live site">Live site</a></p>
+        <p class="made">TypeScript, Next.js, PostgreSQL, Redis, S3</p>
+        <p class="aside"><b>Where the AI stops.</b> An invoice can be easy to read and still be wrong, so the AI only reads five fields from the PDF. Fixed rules check the supplier, the order and the amount. A mismatch goes to a person with the exact reason, and so does any invoice from &#8377;50,000&nbsp;up.</p>
         <ol class="flow" aria-label="How Verity works" data-links="0&gt;1 1&gt;2 2&gt;3 5&gt;3@3 3&gt;4 4&gt;5">
           <li data-kind="data"><b>Invoice PDF</b> is uploaded and stored.</li>
           <li data-kind="data"><b>Job queue</b> passes it on.</li>
@@ -195,7 +196,12 @@
       <h3>Morningstar</h3>
       <p class="when">October 2026 to now</p>
       <p class="role">Software Engineer, Indexes Technology</p>
-      <p>I work on modernizing the systems behind historical financial data: a century of US stock prices and market indexes.</p>
+      <p>I work on modernizing the systems behind historical financial data: US stock prices and market indexes going back to&nbsp;1926.</p>
+      <ul>
+        <li>Reconcile index values in Python and SQL across hundreds of millions of rows, with rules that explain why they differ.</li>
+        <li>Wrote a Python loader that copies tables in parallel and, when it&rsquo;s interrupted, resumes from its last checkpoint.</li>
+        <li>Build screens for analysts and the APIs behind them, including an approval flow with an audit trail.</li>
+      </ul>
       <div class="path">
         <ol aria-label="The path of the data, and of its logs">
           <li><b>Market data</b> since 1926</li>
@@ -207,14 +213,7 @@
           <li><b>Search</b> finds the cause</li>
         </ol>
       </div>
-      <ul>
-        <li>Bring historical market and index data from older systems onto a modern cloud platform, from back-end services to data processing and infrastructure.</li>
-        <li>Reconcile index values in Python and SQL across hundreds of millions of rows, with rules that explain why they differ.</li>
-        <li>Stream the logs of cloud services into one place, where they can be searched.</li>
-        <li>Run data quality checks in the cloud, with the infrastructure written as code and deployed through CI/CD.</li>
-        <li>Build screens for analysts and the APIs behind them, including an approval flow with an audit trail.</li>
-        <li>Wrote a Python loader that copies tables in parallel and picks up from its last checkpoint.</li>
-      </ul>
+      <p class="also">Also here: moving that data from older systems onto a modern cloud platform, data quality checks with their infrastructure written as code and deployed through CI/CD, and the logs of all those services in one searchable place.</p>
     </article>
 
     <article class="job">
@@ -222,11 +221,11 @@
       <p class="when">May 2024 to October 2026</p>
       <p class="role">Analyst, then Software Engineer</p>
       <ul>
-        <li>Owned the vendor content pipeline: 30+ sources and over 200,000 events a day through AWS Lambda, S3 and Kafka.</li>
+        <li>Owned a content pipeline that takes in 30+ sources and over 200,000 events a day through AWS Lambda, S3 and Kafka.</li>
         <li>Moved feeds from FTP to SFTP, and Lambdas from code to Docker images, with no production downtime.</li>
         <li>Built a question-answering tool over internal documents (RAG) that cut search time in half.</li>
-        <li>Won the Go-Getter Award and the Master of Craft Award in 2025.</li>
       </ul>
+      <p class="also">Go-Getter Award and Master of Craft Award, 2025.</p>
     </article>
 
     <article class="job">
@@ -251,6 +250,7 @@
   <div class="window"></div>
   <div class="words">
     <h2>Skills</h2>
+    <p class="used needs-js" id="used" role="status">Pick a skill to see where I&rsquo;ve used it.</p>
     <dl class="skills">
       <div><dt>Languages</dt><dd><ul>
         <li data-in="My jobs, StockScreener">Python</li>
@@ -288,7 +288,6 @@
         <li data-in="Bilty, Faregate">x402</li>
       </ul></dd></div>
     </dl>
-    <p class="used needs-js" id="used" role="status">Pick a skill to see where I&rsquo;ve used it.</p>
   </div>
 </section>
 
@@ -305,7 +304,8 @@
       <li><a href="https://x.com/SouravMalv30395" target="_blank" rel="noopener noreferrer me">X</a></li>
       <li><a href="Sourav-Malviya-Resume.pdf" download>Résumé (PDF)</a></li>
     </ul>
-    <form class="needs-js" id="write">
+    <form class="needs-js" id="write" aria-describedby="write-how">
+      <p class="note" id="write-how">Or start it here. This opens your own email app with the message ready, and you send it from there. Nothing is sent from this page.</p>
       <fieldset class="about"><legend>What&rsquo;s it about?</legend>
         <label><input type="radio" name="about" value="A role for you" checked><span>A role</span></label>
         <label><input type="radio" name="about" value="A project for you"><span>A project</span></label>
@@ -319,7 +319,7 @@
         <a class="btn" id="gmail" href="https://mail.google.com/mail/" target="_blank" rel="noopener noreferrer">Open in Gmail</a>
         <button class="btn bare" type="button" id="copy-message">Copy message</button>
       </p>
-      <p class="note" role="status" id="write-note">The message opens in your own email, so you keep a copy.</p>
+      <p class="note" role="status" id="write-note"></p>
     </form>
     <p class="colophon">The room is drawn by a small WebGL program, without a 3D library. The figure is made from pictures of me, seen from every side; the voice is a computer’s. <a href="https://github.com/souravmalviya/myportfolio" target="_blank" rel="noopener noreferrer">See how it&rsquo;s built</a>.</p>
     <p class="needs-js still"><button class="btn bare" type="button" id="pause">Pause the motion</button></p>
