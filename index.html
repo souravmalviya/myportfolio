@@ -103,6 +103,16 @@
 
 <section class="hero" id="top">
   <div class="window"></div>
+  <form class="ask needs-js" id="ask" aria-label="Ask me something" aria-describedby="ask-note" hidden>
+    <div class="mic">
+      <button class="btn go" id="mic" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a3 3 0 0 0-3 3v5.5a3 3 0 0 0 6 0V6a3 3 0 0 0-3-3ZM5.8 11.3a6.2 6.2 0 0 0 12.4 0M12 17.5V21m-3.4 0h6.8"/></svg><span>Talk to me</span></button>
+      <p id="hint" role="status">Ask out loud, and I’ll answer.</p>
+    </div>
+    <input type="text" name="question" aria-label="Your question" placeholder="Ask me about my work" maxlength="200" autocomplete="off" enterkeyhint="send">
+    <button class="btn go" type="submit">Ask</button>
+    <p class="ideas" id="ideas"></p>
+    <p class="note" id="ask-note">An AI listens and answers, from my notes. Nothing private, please.</p>
+  </form>
   <div class="intro">
     <h1><span>Sourav</span> <span>Malviya</span></h1>
     <p class="role-now">Software Engineer <span>at Morningstar</span></p>
@@ -305,7 +315,7 @@
       <li><a href="Sourav-Malviya-Resume.pdf" download>Résumé (PDF)</a></li>
     </ul>
     <form class="needs-js" id="write" aria-describedby="write-how">
-      <p class="note" id="write-how">Or start it here. This opens your own email app with the message ready, and you send it from there. Nothing is sent from this page.</p>
+      <p class="note" id="write-how">Or start it here. This opens your own email app with the message ready, and you send it from there. The form itself sends nothing.</p>
       <fieldset class="about"><legend>What&rsquo;s it about?</legend>
         <label><input type="radio" name="about" value="A role for you" checked><span>A role</span></label>
         <label><input type="radio" name="about" value="A project for you"><span>A project</span></label>

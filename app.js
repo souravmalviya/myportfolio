@@ -1,21 +1,22 @@
 /* Everything on the page that moves or answers. scene.js draws the room; this file decides what happens in it.
  *
  *   Mood      day or night, by the clock in Mumbai or by the lamp
- *   Sound     the voice and the lamp's switch, on the first screen only; nothing plays before the first click
+ *   Sound     the voice and the lamp's switch; nothing plays before the first click, and the speaker button mutes all of it
  *   Laptop    the small screen: code, a skill, or the message a visitor is writing
  *   Monitor   how each project is built: six blocks, the links between them, one sentence per step
  *   Camera    scroll position in, camera position out
  *   Figure    where it looks, when it blinks, breathes and types
  *   Talk      what the figure says, and the bubble around it
+ *   Ear       the microphone: hears when a visitor begins and stops speaking
  *   Pointer   look, drag to turn, the lamp, the blocks
- *   Page      projects, skills, the message, the jump box
+ *   Page      projects, skills, the message, questions for the figure, the jump box
  *
  * The page reads and prints fine without this file, and without WebGL.
  */
 (function () {
   'use strict';
 
-  const { sin, cos, tan, atan, atan2, abs, min, max, hypot, random, round, floor, sign, sqrt, exp, PI } = Math;
+  const { sin, cos, tan, atan, atan2, abs, min, max, hypot, random, round, floor, ceil, sign, sqrt, exp, PI } = Math;
   const $ = (selector, from = document) => from.querySelector(selector);
   const $$ = (selector, from = document) => Array.from(from.querySelectorAll(selector));
   const clamp = (v, lo, hi) => min(hi, max(lo, v));
@@ -117,7 +118,7 @@
     return answer.arrayBuffer();
   }
 
-  /** Only the first screen has sound. Everywhere else the figure's words are in the bubble, and nothing else. */
+  /** Whatever the figure says is heard on the whole page, until somebody presses the speaker button. */
   const sound = (function () {
     const button = $('#sound'), wave = new Float32Array(1024), kept = {};
     let on = true, audio = null, voice = null, noise = null, line = null;
@@ -131,9 +132,11 @@
       button.setAttribute('aria-pressed', String(on));
       button.title = on ? 'Turn the sound off' : 'Turn the sound on';
     }
-    /** Browsers allow sound only in answer to a click or a key, so whatever makes a sound starts here. early: before the visitor is on the first screen. */
-    function open(early = false) {
-      if (!on || !window.AudioContext || !(early || camera.section === 'top')) return false;
+    /** Browsers allow sound only in answer to a click or a key, so whatever makes a sound starts here. */
+    function open() {
+      return on && !!window.AudioContext && start();
+    }
+    function start() {
       if (!audio) {
         audio = new AudioContext();
         voice = audio.createAnalyser();
@@ -165,25 +168,50 @@
         throw reason;
       });
     }
+    const decode = (base64) => audio.decodeAudioData(Uint8Array.from(atob(base64), (c) => c.charCodeAt(0)).buffer);
+    /** Whatever is spoken is equally loud. */
+    function volume(buffer) {
+      let sum = 0, count = 0;
+      for (const v of buffer.getChannelData(0)) if (v > 0.02 || v < -0.02) { sum += v * v; count++; }
+      return count ? clamp(0.14 / sqrt(sum / count), 0.4, 3) : 1;
+    }
     function stop() { // fades out: a voice that is cut off crackles
       if (!line) return;
-      const at = audio.currentTime;
-      line.gain.gain.setTargetAtTime(0, at, 0.05);
-      line.source.stop(at + 0.25);
+      const { source, gain, done } = line, at = audio.currentTime;
       line = null;
+      gain.gain.setTargetAtTime(0, at, 0.05);
+      source.stop(at + 0.25);
+      done(false);
     }
+    /** done(true) at the end, done(false) if it was stopped before. */
     function play(buffer, done) {
       stop();
-      const source = audio.createBufferSource(), gain = audio.createGain(), mine = { source, gain };
+      const source = audio.createBufferSource(), gain = audio.createGain(), mine = { source, gain, done };
       line = mine;
       source.buffer = buffer;
+      gain.gain.value = volume(buffer);
       source.connect(gain).connect(voice);
       source.onended = () => { // the first time, a loudspeaker may need a moment: so this is the end, and no clock
         if (line !== mine) return;
         line = null;
-        done();
+        done(true);
       };
       source.start();
+    }
+    /** How loud a microphone is right now. It works with the speaker button off too, and is never played. */
+    function meter(stream) {
+      start();
+      const source = audio.createMediaStreamSource(stream), ear = audio.createAnalyser();
+      ear.fftSize = wave.length * 2;
+      const heard = new Float32Array(ear.fftSize);
+      source.connect(ear);
+      return {
+        level() {
+          ear.getFloatTimeDomainData(heard);
+          return sqrt(heard.reduce((sum, v) => sum + v * v, 0) / heard.length);
+        },
+        end: () => source.disconnect(),
+      };
     }
     /** How loud the voice is right now, from 0 to 1. */
     function level() {
@@ -214,7 +242,7 @@
     document.addEventListener('visibilitychange', () => { if (document.hidden) stop(); });
     show();
     return {
-      open, turn, recording, play, stop, level, click,
+      open, turn, recording, decode, play, stop, level, meter, click,
       get on() { return on; },
       get playing() { return !!line; },
     };
@@ -805,10 +833,10 @@
   // ================================================================== figure
   const figure = (function () {
     const LAPTOP = [0, 86, 58], HEAD = [0, 113.5, -3], NECK = [0, 100, -2];
-    const yaw = [0, 0], pitch = [0, 0], smile = [0.4, 0], brow = [0, 0], mouth = [0, 0]; // springs
+    const yaw = [0, 0], pitch = [0, 0], smile = [0.4, 0], brow = [0, 0], mouth = [0, 0], lean = [0, 0]; // springs
     const gaze = [[0, 0], [118, 0], [200, 0]]; // the point the figure looks at, also on springs
     const keys = new Array(8).fill(1); // one for each finger: 0 when it goes down, 1 when it is back
-    let mode = 'work', until = 2.2, blinkAt = 1.6, blink = 1, keyAt = 0, smileUntil = 0, typingUntil = 0;
+    let mode = 'work', until = 2.2, blinkAt = 1.6, blink = 1, keyAt = 0, smileUntil = 0, typingUntil = 0, nodAt = -1;
 
     function press() {
       keys[floor(random() * 8)] = 0;
@@ -819,7 +847,8 @@
     function choose(section, fresh) {
       if (section === 'projects') return 'screen';
       if (section === 'skills') return 'type';
-      if (talk.busy) return 'you';
+      if (talk.busy || ear.on) return 'you';
+      if (talk.thinking) return 'type'; // looks it up
       if (section === 'contact') return typingUntil > clock ? 'type' : 'you';
       if (fresh) return 'you';
       if (clock < until) return mode === 'you' ? 'you' : 'work';
@@ -847,7 +876,7 @@
     }
 
     function step(dt) {
-      const { eye } = room.view, fresh = pointer.seen && clock - pointer.at < 5;
+      const { eye } = room.view, fresh = pointer.seen && clock - pointer.at < 5 && !ear.on; // whoever listens looks at the other one, not at a pointer
       mode = choose(camera.section, fresh);
       const you = mode === 'you', busy = mode === 'work' || mode === 'type';
       let to = [LAPTOP[0] + sin(clock * 1.9) * 6, LAPTOP[1], LAPTOP[2]];
@@ -860,11 +889,11 @@
       }
 
       const point = gaze.map((s, k) => spring(s, to[k], you ? 13 : 9, dt)), [y, p] = angles(point, busy ? 0.6 : 0.72);
-      const loud = talk.mouth();
+      const loud = talk.mouth(), listens = spring(lean, ear.on ? 1 : 0, 5, dt), nod = clock - nodAt < 0.6 ? sin(((clock - nodAt) / 0.6) * PI) : 0;
       now.talk = clamp(spring(mouth, loud, 34, dt), 0, 1);
       now.yaw = spring(yaw, y, 5.5, dt) + sin(clock * 0.63) * 0.012; // never perfectly still
-      now.pitch = spring(pitch, p + loud * 0.05, 5.5, dt) + sin(clock * 0.83 + 1) * 0.008;
-      now.roll = -now.yaw * 0.1 + sin(clock * 0.41) * 0.012;
+      now.pitch = spring(pitch, p + loud * 0.05, 5.5, dt) + sin(clock * 0.83 + 1) * 0.008 + nod * 0.09;
+      now.roll = -now.yaw * 0.1 + sin(clock * 0.41) * 0.012 + listens * 0.075; // the head a little to one side
       look(point);
 
       if (clock > blinkAt) {
@@ -873,8 +902,8 @@
       }
       blink = min(1, blink + dt / 0.17);
       now.lid = max(0, -now.eyeL[1]) * 0.42 + sin(PI * blink) * 0.86; // the lids follow the eyes down
-      now.smile = spring(smile, clock < smileUntil ? 1 : you ? 0.72 : 0.38, 6, dt);
-      now.brow = spring(brow, clock < smileUntil ? 0.42 : loud * 0.3, 9, dt);
+      now.smile = spring(smile, clock < smileUntil ? 1 : ear.on ? 0.9 : you ? 0.72 : 0.38, 6, dt);
+      now.brow = spring(brow, clock < smileUntil ? 0.42 : loud * 0.3 + ear.loud * 0.12, 9, dt);
       now.breath = sin(clock * 1.55);
 
       if (busy && clock > keyAt) {
@@ -902,6 +931,9 @@
         smileUntil = clock + 1.1;
         blinkAt = min(blinkAt, clock + 0.25);
       },
+      nod() {
+        if (clock - nodAt > 1.2) nodAt = clock;
+      },
       type() {
         typingUntil = clock + 1.4;
         press();
@@ -910,7 +942,7 @@
   })();
 
   // ==================================================================== talk
-  /** Click the figure and it says something: with a computer's voice on the first screen, and only in words everywhere else. */
+  /** Click the figure and it says something, with a computer's voice. */
   const talk = (function () {
     const LINES = { // the words, what to glance at, and the recording in sounds/
       top: [
@@ -919,27 +951,29 @@
         ['Try the lamp on my desk. It really works.', 'lamp', 'lamp'],
       ],
       projects: [
-        ['Four projects. In each one, AI explains, and plain code decides.'],
-        ['Point at a block on my screen. I’ll show you what it does.'],
+        ['Four projects. In each one, AI explains, and plain code decides.', '', 'projects'],
+        ['Point at a block on my screen. I’ll show you what it does.', '', 'blocks'],
       ],
       experience: [
-        ['Some of the prices I work with are older than computers.', 'laptop'],
-        ['There’s a one-page résumé at the bottom. Download it if you like.'],
+        ['Some of the prices I work with are older than computers.', 'laptop', 'prices'],
+        ['There’s a one-page résumé at the bottom. Download it if you like.', '', 'resume'],
       ],
       skills: [
-        ['Pick a skill, and I’ll show you where I used it.'],
-        ['Give me a second. Just one more line.'],
+        ['Pick a skill, and I’ll show you where I used it.', '', 'skills'],
+        ['Give me a second. Just one more line.', '', 'typing'],
       ],
       contact: [
-        ['Write to me. I’d like to hear from you.'],
-        ['Type a message. It shows up on my screen.', 'laptop'],
+        ['Write to me. I’d like to hear from you.', '', 'write'],
+        ['Type a message. It shows up on my screen.', 'laptop', 'screen'],
       ],
     };
-    const HELLO = 'Say hello'; // the invitation
+    const HELLO = 'Say hello', LISTENS = 'I’m listening.'; // the invitation, and the microphone is on
     const bubble = $('#says'), heard = $('#heard'), told = {}; // told: how many lines were said in each section
-    let started = false, turn = 0, since = 0, until = 0, timer = 0, rest = 0, look = '', asked = 0;
+    let started = false, turn = 0, since = 0, until = 0, timer = 0, still = 0, look = '', asked = 0;
+    let thinking = false, stays = false; // about a visitor's question: no answer yet, or an answer that stays to be read
+    let telling = false; // in the middle of something, also between two sentences
     let box = null, fits = ''; // where the bubble is, and for which words and width it was measured
-    let rem = 16, wide = 0;
+    let rem = 16, wide = 0, space = 0; // space: what a long answer needs below the first window on a small phone
 
     function show(words) {
       bubble.textContent = words;
@@ -947,37 +981,95 @@
       if (!words) box = null;
       wake();
     }
-    const busy = () => sound.playing || clock < until;
+    const busy = () => telling || sound.playing || clock < until;
     /** After the last word the bubble goes away, unless somebody got to it with the keyboard and may want more. */
     function endAfter(seconds) {
       clearTimeout(timer);
       timer = setTimeout(() => show(document.activeElement === bubble ? 'Go on' : ''), seconds * 1000);
     }
 
-    async function say([words, glance = '', name = '']) {
-      const mine = ++turn, reading = words.length * 0.062, loud = !!name && sound.open();
+    const speak = (line) => new Promise((end) => {
+      const late = setTimeout(sound.stop, line.duration * 1000 + 6000); // in case there is no loudspeaker at all
+      sound.play(line, (whole) => {
+        clearTimeout(late);
+        end(whole);
+      });
+    });
+
+    /**
+     * Puts the words in the bubble, and says them if there is a recording, or an answer whose sentences come in one by one.
+     * Gives true if all of it was said aloud, and nobody interrupted. stay: the words stay there to be read.
+     */
+    async function say([words, glance = '', name = ''], stay = false, voices = null) {
+      const mine = ++turn, reading = words.length * (stay ? 0.045 : 0.062), loud = !!(name || voices) && sound.open();
       started = true;
+      stays = stay;
       since = clock;
       until = clock + reading;
       look = glance;
       sound.stop();
       show(words);
       heard.textContent = words;
-      endAfter(reading + 1.6);
-      if (!loud) return;
-      const line = await sound.recording(name).catch(() => null); // no recording: the words are there anyway
-      if (mine !== turn || !line || !sound.open()) return;
-      since = clock;
-      until = 0;
-      endAfter(line.duration + 6); // in case there is no loudspeaker at all
-      sound.play(line, () => endAfter(1.1));
+      if (stay) clearTimeout(timer);
+      else endAfter(reading + 1.6);
+      telling = loud;
+      if (!loud) return false;
+      let line = await (voices ? voices.take() : sound.recording(name)).catch(() => null), whole = !!line; // without one the words are there anyway
+      while (line && mine === turn && sound.open()) {
+        since = clock;
+        until = 0;
+        if (!stay) endAfter(line.duration + 6);
+        whole = await speak(line);
+        line = whole && voices ? await voices.take() : null;
+      }
+      if (mine !== turn) return false;
+      telling = false;
+      if (whole && !stay) endAfter(1.1);
+      return whole;
     }
     function next() {
       if (!room) return;
       const { section } = camera, lines = LINES[section], n = told[section] || 0;
       told[section] = n + 1;
+      ask.leave(); // it speaks, so it doesn't listen
       figure.greet();
       say(lines[n % lines.length]);
+      if (section === 'top') ask.open();
+    }
+    const HUMS = ['think-1', 'think-2', 'think-3']; // "Okay, let me see.", "Let me think.", "Right, one second."
+    /** A visitor has asked something: three dots, and the figure types until the answer is there. aloud: it says at once that it heard them. */
+    function think(aloud) {
+      const mine = ++turn;
+      sound.stop();
+      clearTimeout(timer);
+      started = thinking = true;
+      telling = false;
+      until = 0;
+      show('…');
+      if (!aloud || !sound.open()) return;
+      HUMS.push(HUMS.shift());
+      sound.recording(HUMS[2]).then((line) => { if (mine === turn && sound.open()) sound.play(line, () => 0); }).catch(() => 0);
+    }
+    /** voices: its sentences, as they come in. Or name: a recording. */
+    function answer(words, voices, name) {
+      thinking = false;
+      figure.greet();
+      return say([words, '', name], camera.section === 'top', voices);
+    }
+    /** The microphone is on. An answer that is still there may be read on. */
+    function listen(first) {
+      turn++;
+      sound.stop();
+      clearTimeout(timer);
+      started = true;
+      told.top = told.top || 1;
+      telling = false;
+      until = 0;
+      if (sound.on) for (const name of HUMS) sound.recording(name).catch(() => 0); // ready when they are needed
+      if (first || !stays) show(LISTENS);
+    }
+    function rest() { // nobody said anything
+      if (bubble.textContent === LISTENS) show('');
     }
 
     /** On the first screen the bubble invites. After the first click, the figure has a word to say in the other sections too. */
@@ -985,17 +1077,18 @@
       const { section, at } = camera, invite = section === 'top' && !told.top && at < 0.1 && now.reveal > 1.1;
       if (invite && !bubble.textContent) show(HELLO);
       if (!invite && bubble.textContent === HELLO) show('');
-      if (sound.playing && at > 0.2) { // the voice stays on the first screen
-        sound.stop();
-        endAfter(0.2);
+      if (at > 0.2) ask.away();
+      if (at > 0.2 && stays && !busy()) { // an answer is told to the end wherever the visitor goes; after that, it stays only on the first screen
+        stays = false;
+        endAfter(1.1);
       }
       if (asked > clock && at < 0.05) {
         asked = 0;
         next();
       }
       if (!started) return;
-      rest = abs(at - round(at)) < 0.03 && !busy() ? rest + dt : 0;
-      if (rest > 0.7 && section !== 'top' && !told[section] && !/^(INPUT|TEXTAREA)$/.test(document.activeElement.tagName)) next();
+      still = abs(at - round(at)) < 0.03 && !busy() && !thinking ? still + dt : 0;
+      if (still > 0.7 && section !== 'top' && !told[section] && !/^(INPUT|TEXTAREA)$/.test(document.activeElement.tagName)) next();
     }
 
     /** The bubble stands beside the mouth where there is room for it, and under the chin where there isn't. */
@@ -1009,7 +1102,7 @@
       const mouth = camera.spot([0, 112, 9]), cheek = 11.5 * mouth.scale + 0.8 * rem, bar = 3.75 * rem;
       let side = 'none', most = min(20 * rem, free.w - 2 * rem);
       if (section !== 'projects' && section !== 'skills') { // there the figure is seen from behind
-        const lamp = camera.spot(room.info.lamp.at), end = section === 'top' ? min(W, lamp.x - 9 * lamp.scale) : free.x + free.w;
+        const lamp = camera.spot(room.info.lamp.at), end = section === 'top' ? min(W, lamp.x - 9 * lamp.scale) : beside.matches ? W * 0.525 : W; // up to the lamp, the paper, or the edge
         const right = end - mouth.x - cheek - 0.5 * rem, left = section === 'top' && under.matches ? 0 : mouth.x - cheek - 0.75 * rem;
         const least = bubble.textContent.length < 12 ? 6 * rem : 10.5 * rem;
         side = right > least ? 'right' : left > least ? 'left' : 'below';
@@ -1022,10 +1115,13 @@
         bubble.style.maxWidth = most + 'px';
         box = null;
       }
-      const w = box ? box.w : bubble.offsetWidth, h = box ? box.h : bubble.offsetHeight;
+      const w = box ? box.w : bubble.offsetWidth, h = box ? box.h : bubble.offsetHeight, up = min(h * 0.45, 3.6 * rem); // a long answer grows down, not over the name
+      if (!box) bubble.style.setProperty('--tail', up + 'px');
       const x = { right: mouth.x + cheek, left: mouth.x - cheek - w, below: clamp(mouth.x - w / 2, rem, W - w - rem), none: free.x + max(rem, W * 0.03) }[side];
-      const y = { right: mouth.y - h * 0.45, left: mouth.y - h * 0.45, below: mouth.y + 8 * mouth.scale + 0.9 * rem, none: bar + 0.9 * rem }[side];
+      const y = { right: mouth.y - up, left: mouth.y - up, below: mouth.y + 8 * mouth.scale + 0.9 * rem, none: bar + 0.9 * rem }[side];
       box = { x: round(x), y: round(max(bar, y)), w, h };
+      const over = side === 'below' && section === 'top' && !under.matches ? min(60, ceil(y + h + 0.6 * rem - free.y - free.h + 14)) : 0;
+      if (over > space) $('#top').style.setProperty('--space', (space = over) + 'px'); // it stays, so that nothing jumps back
       if ('translate' in bubble.style) bubble.style.translate = `${box.x}px ${box.y}px`; // and "scale" lets it pop up
       else bubble.style.transform = `translate(${box.x}px, ${box.y}px)`;
     }
@@ -1033,21 +1129,22 @@
     bubble.textContent = ''; // the invitation comes back once the name is on the wall
     bubble.addEventListener('click', next);
     return {
-      next, follow, place,
+      next, follow, place, think, answer, listen, rest,
       /** How far the mouth is open: as far as the voice is loud. Without sound it moves as if there were a voice. */
       mouth() {
         if (sound.playing) return sound.level();
         return clock < until ? max(0, sin(clock * 19) * 0.45 + sin(clock * 7.3) * 0.3) : 0;
       },
-      thank() { if (started) say(['Thanks! Talk soon.']); },
+      thank() { if (started) say(['Thanks! Talk soon.', '', 'thanks']); },
       /** For the jump box: says the next line as soon as the visitor is back on the first screen. */
       ask() {
-        sound.open(true);
+        sound.open();
         asked = clock + 5;
         wake();
       },
       covers: (x, y) => !!box && x > box.x && x < box.x + box.w && y > box.y && y < box.y + box.h,
       get busy() { return busy(); },
+      get thinking() { return thinking; },
       get shown() { return !!bubble.textContent; },
       get glance() { return busy() && clock > since + 0.3 && clock < since + 1.5 ? look : ''; },
     };
@@ -1058,7 +1155,7 @@
   const turn = { want: 0, now: 0, side: 0, lift: 0, rest: 0 }; // how far the visitor has turned the room, in radians
 
   (function () {
-    const tip = $('#tip'), TAKEN = 'a, button, input, textarea, label, dialog, .words, .intro, .top';
+    const tip = $('#tip'), TAKEN = 'a, button, input, textarea, label, dialog, .words, .intro, .ask, .top';
     let from = null, moved = 0;
     const free = (e) => room && !(e.target.closest && e.target.closest(TAKEN));
 
@@ -1353,6 +1450,291 @@
     return { copyAddress };
   })();
 
+  // ===================================================================== ear
+  /** The microphone. It is on only after a press, for one question at a time, and the browser shows that it is. */
+  const ear = (function () {
+    const LONGEST = 15, SILENCE = 1.05, WORD = 0.25; // in seconds: a question, the pause that ends it, and the shortest word
+    const KINDS = ['audio/webm;codecs=opus', 'audio/mp4', 'audio/ogg;codecs=opus'];
+    const can = !!(navigator.mediaDevices && navigator.mediaDevices.getUserMedia && window.MediaRecorder && MediaRecorder.isTypeSupported && window.AudioContext);
+    let job = null, loud = 0;
+
+    /** Waits until the question is over: after a pause, after a press, or when nobody has said anything for so long. */
+    const wait = (mine, meter, patience) => new Promise((over) => {
+      const began = performance.now();
+      let last = began, spoken = 0, quiet = 0, room = 0.005; // room: how loud it is there when nobody speaks
+      const timer = setInterval(() => {
+        const at = performance.now(), dt = (at - last) / 1000, level = meter.level();
+        last = at;
+        if (level > max(0.01, room * 3)) {
+          spoken += dt;
+          quiet = 0;
+        } else {
+          if (quiet < 0.35 && quiet + dt >= 0.35 && spoken > 1) figure.nod(); // I see
+          quiet += dt;
+        }
+        room = level < room ? mix(room, level, 0.3) : min(0.04, room * (1 + 0.12 * dt));
+        loud = clamp(level * 7, 0, 1);
+        root.style.setProperty('--loud', loud.toFixed(2));
+        wake();
+        if (!mine.over && at - began < LONGEST * 1000 && (spoken > WORD ? quiet < SILENCE : at - began < patience * 1000)) return;
+        clearInterval(timer);
+        loud = 0;
+        over(spoken > WORD);
+      }, 50);
+    });
+
+    /** Records one question. Gives the recording, or null if nobody spoke. ready() is called when the microphone is on. */
+    async function listen(patience, ready) {
+      drop();
+      const mine = job = { over: false, gone: false, on: false };
+      const stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true } });
+      let meter = null;
+      try {
+        if (mine.gone) return null;
+        const type = KINDS.find((kind) => MediaRecorder.isTypeSupported(kind)), pieces = [];
+        const recorder = new MediaRecorder(stream, { audioBitsPerSecond: 32000, ...(type && { mimeType: type }) });
+        const ended = new Promise((done) => { recorder.onstop = done; });
+        recorder.ondataavailable = (e) => pieces.push(e.data);
+        meter = sound.meter(stream);
+        recorder.start();
+        mine.on = true;
+        ready();
+        const spoke = await wait(mine, meter, patience);
+        mine.on = false;
+        if (recorder.state !== 'inactive') recorder.stop();
+        await ended;
+        return spoke && !mine.gone ? new Blob(pieces, { type: recorder.mimeType || type }) : null;
+      } finally {
+        mine.on = false;
+        if (meter) meter.end();
+        for (const track of stream.getTracks()) track.stop();
+      }
+    }
+    function stop() { // that was the question
+      if (job) job.over = true;
+    }
+    function drop() { // forget it
+      if (job) job.over = job.gone = true;
+      job = null;
+    }
+    return {
+      can, listen, stop, drop,
+      get on() { return !!job && job.on; },
+      get loud() { return loud; },
+    };
+  })();
+
+  // =============================================================== questions
+  /**
+   * Visitors can talk with the figure. An AI listens, answers from my notes and speaks, see api/ask.mjs. After an answer the
+   * figure listens again, until nobody says anything. Without a microphone one can type; without that service there is nothing to see.
+   */
+  const ask = (function () {
+    const form = $('#ask'), field = form.elements.question, ideas = $('#ideas'), mic = $('#mic'), hint = $('#hint');
+    const IDEAS = ['What do you do at Morningstar?', 'Which projects use AI?', 'What did you do before?', 'How can I reach you?'];
+    const RESUME = 'Sourav-Malviya-Resume.pdf';
+    const SHOW = { // where the page says more about an answer
+      projects: 'See my projects', stockscreener: 'See StockScreener', bilty: 'See Bilty', faregate: 'See Faregate', verity: 'See Verity',
+      experience: 'See my experience', skills: 'See my skills', contact: 'Write to me', resume: 'Download my résumé',
+    };
+    const PRESS = { off: 'Talk to me', opening: 'One moment', listening: 'I’m listening', thinking: 'One moment', speaking: 'Stop' };
+    const before = []; // the last questions and answers, so that a visitor can ask "And why?"
+    let able = null, state = 'off', round = 0, talking = false, missed = 0; // round: whatever belongs to an older one is over
+
+    function set(next, words) {
+      state = form.dataset.state = next;
+      $('span', mic).textContent = PRESS[next];
+      if (words) hint.textContent = words;
+    }
+    /** What to do next: go to a part of the page, ask something else, or type instead of talking. */
+    function offer(place, most) {
+      const links = SHOW[place] ? [el('a', place === 'resume' ? { href: RESUME, download: '' } : { href: '#' + place }, SHOW[place])] : [];
+      const here = ideas.contains(document.activeElement), types = form.classList.contains('typing');
+      const other = ear.can ? [el('button', { type: 'button', onclick: () => { typing(!types); focus(); } }, types ? 'Talk instead' : 'Type instead')] : [];
+      refill(ideas, ...links, ...IDEAS.slice(0, most).map((idea) => el('button', { type: 'button', onclick: () => send(idea) }, idea)), ...other);
+      if (here) focus(); // the button that had the focus is gone
+    }
+    const focus = () => (form.classList.contains('typing') ? field : mic).focus({ preventScroll: true });
+    function typing(on) {
+      leave();
+      form.classList.toggle('typing', on);
+      offer('', 1);
+    }
+    /** Shows itself, if this site can answer. It is asked only once, at the first word with the figure. */
+    async function open() {
+      able = able || (window.FILES ? Promise.resolve(false) : fetch('api/ask').then((r) => r.json()).then((r) => r.able === true).catch(() => false));
+      if (!(await able)) return false;
+      if (form.hidden) {
+        typing(!ear.can);
+        form.hidden = false;
+      }
+      return true;
+    }
+
+    /** Takes the sentences of an answer as they come in, and hands them out one after the other. After the last one: null. */
+    function queue() {
+      const all = [];
+      let over = false, more = () => 0;
+      return {
+        put(sentence) {
+          all.push(sentence);
+          more();
+        },
+        end() {
+          over = true;
+          more();
+        },
+        async take() {
+          while (!all.length && !over) await new Promise((go) => { more = go; });
+          return all.length ? all.shift() : null;
+        },
+      };
+    }
+    /** Reads the answer line by line, while it is still coming in. */
+    async function lines(answer, each) {
+      let rest = '';
+      const take = (text) => {
+        const all = (rest + text).split('\n');
+        rest = all.pop();
+        all.filter(Boolean).forEach((line) => each(JSON.parse(line)));
+      };
+      if (answer.body && window.TextDecoder) {
+        const reader = answer.body.getReader(), decoder = new TextDecoder();
+        for (let part = await reader.read(); !part.done; part = await reader.read()) take(decoder.decode(part.value, { stream: true }));
+      } else take(await answer.text());
+      take('\n');
+    }
+    function request(question, voice, aloud) {
+      if (!voice) return { headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ question, before, aloud }) };
+      const body = new FormData();
+      body.append('voice', voice, 'question');
+      body.append('before', JSON.stringify(before));
+      body.append('aloud', aloud ? 'yes' : 'no');
+      return { body };
+    }
+    /** Gives the answer as soon as the figure can begin to speak. The later sentences are still on their way then. */
+    async function get(question, voice) {
+      const aloud = sound.open(), got = { heard: question, say: '', show: '', voices: queue() };
+      const stop = new AbortController(), timer = setTimeout(() => stop.abort(), 30000);
+      try {
+        const answer = await fetch('api/ask', { method: 'POST', signal: stop.signal, ...request(question, voice, aloud) });
+        if (answer.status === 429) return { say: 'That’s a lot of questions! Give me a few minutes, or write to me.', name: 'many', show: 'contact', over: true };
+        if (!answer.ok) throw new Error('api/ask: ' + answer.status);
+        await new Promise((ready, failed) => {
+          lines(answer, (part) => {
+            if (part.error) throw new Error(part.error);
+            if (part.voice) {
+              const line = sound.decode(part.voice);
+              line.then(ready, () => 0);
+              got.voices.put(line);
+              return;
+            }
+            Object.assign(got, part);
+            if (part.heard) hint.textContent = `“${part.heard}”`;
+            if (part.say) setTimeout(ready, aloud ? 3500 : 0); // the voice is late: then the words come first
+          }).catch((e) => { if (!got.say) failed(e); }).then(() => {
+            clearTimeout(timer);
+            got.voices.end();
+            ready();
+          });
+        });
+        if (got.say) before.push([got.heard, got.say]);
+        if (before.length > 3) before.shift();
+        return got;
+      } catch (e) {
+        clearTimeout(timer);
+        return { say: 'I can’t answer right now. Write to me, and I’ll reply myself.', name: 'lost', show: 'contact', over: true, lost: true };
+      }
+    }
+
+    /** A question, typed or spoken: the figure thinks, answers, and listens again if this is a conversation. */
+    async function send(question, voice) {
+      if (state === 'thinking' || !(question || voice)) return;
+      const mine = ++round;
+      ear.drop();
+      if (IDEAS.includes(question)) IDEAS.splice(IDEAS.indexOf(question), 1);
+      field.value = '';
+      if (matchMedia('(pointer: coarse)').matches) document.activeElement.blur(); // the keyboard makes room for the answer
+      if (!under.matches) scrollTo(0, 0);
+      talk.think(!!voice);
+      set('thinking', question ? `“${question}”` : 'One moment …');
+      const { say, name, show, voices, over, lost } = await get(question, voice);
+      if (lost && !field.value) field.value = question; // to try it again
+      if (over) talking = false;
+      missed = say ? 0 : missed + 1;
+      const said = say ? talk.answer(say, voices, name) : talk.answer('Sorry, I didn’t get that. Say it again?', null, 'again');
+      offer(say ? show : '', 1);
+      field.placeholder = 'Ask me something else';
+      set('speaking');
+      const whole = await said;
+      if (mine !== round) return;
+      if (talking && (say ? whole : missed < 2)) setTimeout(() => { if (mine === round) listen(false); }, whole ? 250 : 1800);
+      else set('off', 'Press, and ask me something else.');
+    }
+
+    async function listen(first) {
+      if (camera.section !== 'top' || document.hidden) return leave();
+      const mine = ++round, asks = setTimeout(() => { if (mine === round) set('opening', 'Allow the microphone, then ask.'); }, 400);
+      talking = true;
+      set('opening');
+      if (!under.matches) scrollTo(0, 0);
+      try {
+        const voice = await ear.listen(first ? 8 : 6, () => {
+          clearTimeout(asks);
+          if (mine !== round) return;
+          set('listening', first ? 'Ask me about my work. I answer when you stop.' : 'Anything else? Just go on.');
+          talk.listen(first);
+        });
+        if (mine !== round) return;
+        if (voice) {
+          figure.nod();
+          send('', voice);
+          return;
+        }
+        talking = false;
+        set('off', first ? 'I didn’t hear anything. Press, and try again.' : 'Press whenever you have another question.');
+        talk.rest();
+      } catch (e) {
+        clearTimeout(asks);
+        if (mine !== round) return;
+        typing(true);
+        if (e.name === 'NotFoundError') talk.answer('I can’t find a microphone here. Type your question instead.', null, 'no-mic');
+        else talk.answer('This browser doesn’t let me hear you. Type your question instead.', null, 'no-ear');
+      }
+    }
+    /** The conversation is over: the visitor pressed Stop, or clicked the figure. */
+    function leave() {
+      talking = false;
+      if (state === 'off' || state === 'thinking') return; // an answer that is on its way may still come
+      round++;
+      ear.drop();
+      sound.stop();
+      talk.rest();
+      set('off', 'Ask out loud, and I’ll answer.');
+    }
+
+    /** The visitor went on to another part of the page: nobody listens any more, but the figure finishes what it is saying. */
+    function away() {
+      talking = false;
+      if (state === 'opening' || state === 'listening') leave();
+    }
+
+    mic.addEventListener('click', () => {
+      if (state === 'off') {
+        sound.open(); // while the finger is still down, so that the browser allows it
+        listen(true);
+      } else if (state === 'listening') ear.stop();
+      else leave();
+    });
+    form.addEventListener('submit', (e) => {
+      e.preventDefault();
+      talking = false;
+      send(field.value.trim());
+    });
+    document.addEventListener('visibilitychange', () => { if (document.hidden) leave(); });
+    return { open, leave, away, focus };
+  })();
+
   const pause = (function () {
     const button = $('#pause');
     return function () {
@@ -1426,6 +1808,7 @@
       ['Copy my email address', 'Contact', () => { go('#contact')(); contact.copyAddress(); }],
       ['Switch the lamp on or off', 'The room', () => mood.turn()],
       ['Hear me say something', 'The room', () => { go('#top')(); talk.ask(); }],
+      ['Talk to me', 'The room', async () => { go('#top')(); if (await ask.open()) ask.focus(); else talk.ask(); }],
       ['Turn the sound on or off', 'The room', () => sound.turn()],
       ['Pause or start the motion', 'The room', pause],
       ['Download my résumé', 'One page, PDF', () => $('a[download]').click()],
