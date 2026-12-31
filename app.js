@@ -1,504 +1,1481 @@
-/* Everything on the page that moves or answers.
+/* Everything on the page that moves or answers. scene.js draws the room; this file decides what happens in it.
  *
- *   Shift     day or night, remembered between visits
+ *   Mood      day or night, by the clock in Navi Mumbai or by the lamp
+ *   Sound     the voice and the lamp's switch, on the first screen only; nothing plays before the first click
+ *   Laptop    the small screen: code, a skill, or the message a visitor is writing
+ *   Monitor   how each project is built: six blocks, the links between them, one sentence per step
  *   Camera    scroll position in, camera position out
- *   Demos     Verity, Bilty and Faregate: rules.js decides, this file shows it
- *   Contact   a message that opens in the visitor's own email app
+ *   Figure    where it looks, when it blinks, breathes and types
+ *   Talk      what the figure says, and the bubble around it
+ *   Pointer   look, drag to turn, the lamp, the blocks
+ *   Page      projects, skills, the message, the jump box
  *
- * The page reads fine without this file, and without the 3D scene.
+ * The page reads and prints fine without this file, and without WebGL.
  */
 (function () {
   'use strict';
 
-  const $ = (s, from) => (from || document).querySelector(s);
-  const $$ = (s, from) => Array.from((from || document).querySelectorAll(s));
-  const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
-  const lerp = (a, b, t) => a + (b - a) * t;
+  const { sin, cos, tan, atan, atan2, abs, min, max, hypot, random, round, floor, sign, sqrt, exp, PI } = Math;
+  const $ = (selector, from = document) => from.querySelector(selector);
+  const $$ = (selector, from = document) => Array.from(from.querySelectorAll(selector));
+  const clamp = (v, lo, hi) => min(hi, max(lo, v));
+  const mix = (a, b, t) => a + (b - a) * t;
+  const ramp = (from, to, v) => {
+    const t = clamp((v - from) / (to - from), 0, 1);
+    return t * t * (3 - 2 * t);
+  };
+  const dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
 
-  const root = document.documentElement, port = window.Port, rules = window.Rules;
-  const calm = matchMedia('(prefers-reduced-motion: reduce)'), wide = matchMedia('(min-width: 56.25em)');
-  const wait = (ms) => new Promise((done) => setTimeout(done, calm.matches ? 0 : ms));
+  /** Moves s = [value, speed] towards a target without overshooting. A higher rate is quicker. */
+  function spring(s, target, rate, dt) {
+    s[1] += (rate * rate * (target - s[0]) - 2 * rate * s[1]) * dt;
+    s[0] += s[1] * dt;
+    return s[0];
+  }
 
-  let live = false; // is the 3D scene running?
-  const scene = (name, value) => { if (live) port.set(name, value); };
-
-  // el('p', { class: 'x', onclick: fn }, 'text', node)
+  /** el('button', { type: 'button', onclick: save }, 'Save') */
   function el(tag, props, ...kids) {
     const node = document.createElement(tag);
-    for (const k in props) {
-      if (k.startsWith('on')) node.addEventListener(k.slice(2), props[k]);
-      else if (props[k] !== false && props[k] != null) node.setAttribute(k, props[k] === true ? '' : props[k]);
+    for (const [name, value] of Object.entries(props)) {
+      if (name.startsWith('on')) node.addEventListener(name.slice(2), value);
+      else node.setAttribute(name, value);
     }
-    node.append(...kids.flat().filter((k) => k !== null && k !== undefined && k !== false));
+    node.append(...kids);
     return node;
   }
 
-  // ---------------------------------------------------------------- shift
-  const shift = $('#shift');
-  const isNight = () => root.dataset.theme === 'dark';
-
-  // The button names the shift you get by pressing it, not the one you are in.
-  function paintShift() {
-    const night = isNight();
-    $('span', shift).textContent = night ? 'Day shift' : 'Night shift';
-    $('use', shift).setAttribute('href', night ? '#i-sun' : '#i-moon');
-    shift.setAttribute('aria-label', 'Switch to the ' + (night ? 'day' : 'night') + ' shift');
-    $('meta[name="theme-color"]').content = night ? '#0b1a28' : '#cfe6ea';
-    if (live) port.night(night, calm.matches);
-  }
-  shift.addEventListener('click', () => {
-    const next = isNight() ? 'light' : 'dark';
-    root.dataset.theme = next;
-    try { localStorage.setItem('theme', next); } catch (e) { /* storage is blocked: the choice lasts until reload */ }
-  });
-  new MutationObserver(paintShift).observe(root, { attributeFilter: ['data-theme'] });
-  matchMedia('(prefers-color-scheme: dark)').addEventListener('change', (e) => {
-    let saved = null;
-    try { saved = localStorage.getItem('theme'); } catch (err) { /* nothing saved */ }
-    if (!saved) root.dataset.theme = e.matches ? 'dark' : 'light';
-  });
-  paintShift();
-
-  // ---------------------------------------------------------------- camera
-  // Each section with data-stop is a place in the port. While its panel is on
-  // screen the camera rests there; in the gaps between panels it flies.
-  const canvas = $('#port'), bar = $('#bar'), pins = $('.papers');
-  const stops = $$('[data-stop]').map((section) => ({
-    section, name: section.dataset.stop, side: section.dataset.side,
-    holes: $$('.hole', section), panels: $$('.panel', section), band: $('.band', section),
-  }));
-  const NAV = { yard: 'work', verity: 'work', bilty: 'work', faregate: 'work', work: 'experience', contact: 'contact' };
-  let W = 1, H = 1, view = 1, barH = 56;
-
-  function measure() {
-    W = root.clientWidth; view = innerHeight; H = canvas.clientHeight || view; barH = bar.offsetHeight;
-    const y = scrollY, box = (n) => { const r = n.getBoundingClientRect(); return { top: r.top + y, bottom: r.bottom + y, h: r.height, w: r.width }; };
-    for (const s of stops) {
-      const all = box(s.section);
-      s.open = s.holes.map(box).filter((h) => h.h > 1);
-      if (!s.open.length) s.open = [{ top: all.top, bottom: all.top, h: 0, w: all.w }];
-      s.bandH = s.band ? s.band.offsetHeight : 0;
-      if (s.name === 'home') { s.arrive = 0; s.leave = view * 0.06; continue; }
-      if (s.band) { s.arrive = all.top - view * 0.06; s.leave = all.bottom - view * (wide.matches ? 1.1 : 0.96); continue; }
-      const first = box(s.panels[0]);
-      s.free = 1 - first.w / W;
-      if (wide.matches) { s.arrive = first.top - view * 0.6; s.leave = all.bottom - view * 0.58; }
-      else { s.arrive = s.open[0].top + s.open[0].h / 2 - view * 0.52; s.leave = all.bottom - view * 0.98; }
-    }
-  }
-
-  // Where are we along the tour? 2.4 means 40% of the way from stop 2 to stop 3.
-  function progress(y) {
-    for (let i = 0; i < stops.length; i++) {
-      const s = stops[i], prev = stops[i - 1];
-      if (i && y < s.arrive) { const t = clamp((y - prev.leave) / (s.arrive - prev.leave), 0, 1); return { at: i - 1 + t, pan: lerp(0.5, -0.5, t) }; }
-      if (y <= s.leave || i === stops.length - 1) return { at: i, pan: clamp((y - s.arrive) / Math.max(1, s.leave - s.arrive), 0, 1) - 0.5 };
-    }
-  }
-
-  // Which part of the screen is clear, so the camera can frame its subject there?
-  function clearing(s) {
-    if (s.band) return [0, 1, barH / H, 1 - s.bandH / H];
-    return s.side === 'left' ? [1 - s.free, 1, barH / H, 1] : [0, s.free, barH / H, 1];
-  }
-  // On a phone the scene shows through windows in the page. Follow the one that shows the most.
-  let lastWindow = [0, 1, 0.1, 0.9];
-  function openWindow(y) {
-    let sum = 0, mid = 0, tall = 0;
-    for (const s of stops) for (const h of s.open) {
-      const top = Math.max(h.top, y + barH), bottom = Math.min(h.bottom, y + view), seen = bottom - top;
-      if (seen > 0) { const w = Math.pow(seen, 5); sum += w; mid += w * ((top + bottom) / 2 - y); tall += w * h.h * 0.94; }
-    }
-    if (sum) lastWindow = [0, 1, (mid - tall / 2) / sum / H, (mid + tall / 2) / sum / H];
-    return lastWindow;
-  }
-
-  let at = null, running = false, then = 0, lastY = 0;
-  function aim(now) {
-    // In-app browsers and hidden frames can start with no size at all. Wait for the resize that gives them one.
-    if (W < 2 || view < 2) { running = false; return; }
-    const y = scrollY, want = progress(y), dt = clamp((now - then) / 1000, 0, 0.05); then = now; // a frame's timestamp can predate the scroll that asked for it
-    if (at === null || calm.matches) at = calm.matches ? Math.round(want.at) : want.at;
-    else at += (want.at - at) * (1 - Math.exp(-dt * 9));
-    const still = calm.matches || Math.abs(want.at - at) < 0.0005; if (still && !calm.matches) at = want.at;
-
-    if (live) {
-      const i = clamp(Math.floor(at), 0, stops.length - 2), a = stops[i], b = stops[i + 1];
-      const gap = wide.matches ? null : openWindow(y);
-      port.regions({ [a.name]: gap || clearing(a), [b.name]: gap || clearing(b) });
-      port.goTo(a.name, b.name, at - i, calm.matches ? 0 : want.pan);
-      port.visible(wide.matches || stops.some((s) => s.open.some((h) => h.bottom > y && h.top < y + view)));
-    }
-    bar.classList.toggle('solid', y + barH > stops[0].open[0].bottom);
-    pins.classList.toggle('up', Math.abs(at - 1) < 0.22);
-    const here = NAV[stops[Math.round(want.at)].name];
-    for (const a of $$('[data-nav]', bar)) if (a.dataset.nav === here) a.setAttribute('aria-current', 'true'); else a.removeAttribute('aria-current');
-    if (still) running = false; else requestAnimationFrame(aim);
-  }
-  function follow() { if (!running) { running = true; then = performance.now(); requestAnimationFrame(aim); } }
-
-  addEventListener('scroll', () => {
-    // A menu link, the End key or a search result: fly straight there instead of racing past everything between.
-    if (Math.abs(scrollY - lastY) > view * 0.95 && live) { port.jump(1600); at = progress(scrollY).at; }
-    lastY = scrollY; follow();
-  }, { passive: true });
-  const remeasure = () => { measure(); follow(); };
-  addEventListener('resize', remeasure);
-  wide.addEventListener('change', remeasure);
-  if (window.ResizeObserver) new ResizeObserver(remeasure).observe($('main'));
-
-  // The three signs in the aerial view.
-  const signs = $$('[data-pin]').map((a) => ({ a, li: a.parentNode, p: a.dataset.pin.split(',').map(Number) }));
-  function placeSigns() {
-    if (!wide.matches || !pins.classList.contains('up')) return;
-    for (const { a, li, p } of signs) {
-      const q = port.project(...p); if (!q) continue;
-      const x = q[0] * W, half = a.offsetWidth / 2 + 12; // the post stays put, the board slides to stay on screen
-      li.style.transform = 'translate(' + x.toFixed(1) + 'px,' + (q[1] * H).toFixed(1) + 'px)';
-      a.style.setProperty('--slide', (clamp(x, half, W - half) - x).toFixed(1) + 'px');
-    }
-  }
-
-  // The name wall answers the pointer.
-  const wall = $('.hero .hole');
-  const point = (e, inside) => { if (live) port.pointer((e.clientX / W) * 2 - 1, 1 - (e.clientY / H) * 2, inside); };
-  addEventListener('pointermove', (e) => { if (e.pointerType !== 'touch') point(e, !e.target.closest || !e.target.closest('.panel, .band, .bar, .end')); }, { passive: true });
-  root.addEventListener('pointerleave', (e) => point(e, false));
-  wall.addEventListener('click', (e) => {
-    if (!live) return;
-    point(e, true);
-    setTimeout(() => port.kick(), 60);
-    if (!matchMedia('(hover: hover)').matches) setTimeout(() => point(e, false), 900);
-  });
-
-  const pause = $('#still');
-  let playing = true;
-  pause.addEventListener('click', () => {
-    playing = !playing; port.play(playing);
-    $('span', pause).textContent = playing ? 'Pause motion' : 'Play motion';
-    $('use', pause).setAttribute('href', playing ? '#i-pause' : '#i-play');
-  });
-
-  function flat() { live = false; pause.hidden = true; root.classList.remove('live'); root.classList.add('flat'); }
-  function begin() {
-    if (!port) return flat();
-    measure();
-    live = port.start(canvas, {
-      night: isNight(), play: !calm.matches, calm: calm.matches, skipIntro: scrollY > view * 0.4,
-      onReady() { root.classList.add('live'); pause.hidden = calm.matches; },
-      onFrame: placeSigns,
-      onHover(i) { wall.style.cursor = i >= 0 ? 'pointer' : ''; },
-      onLost: flat,
-    });
-    if (!live) return flat();
-    at = null; follow();
-  }
-  measure(); lastY = scrollY; follow();
-  const lettering = ['condensed', 'semi-condensed'].map((w) => document.fonts.load(w + ' 800 100px "Anek Latin"'));
-  Promise.race([Promise.all(lettering), new Promise((r) => setTimeout(r, 4000))]).catch(() => {}).then(() => requestAnimationFrame(() => setTimeout(begin)));
-
-  // ---------------------------------------------------------------- shared by the demos
-  function checklist(list, names) {
-    list.style.setProperty('--rows', Math.ceil(names.length / 2));
-    const rows = names.map((n) => el('li', {}, n));
-    list.replaceChildren(...rows);
-    return {
-      clear() { rows.forEach((r, i) => { r.className = ''; r.textContent = names[i]; }); },
-      mark(i, state, text) { rows[i].className = state; rows[i].replaceChildren(text || names[i], el('span', { class: 'said' }, state === 'ok' ? ' (passed)' : state === 'bad' ? ' (failed)' : ' (needs a person)')); },
-    };
-  }
-  // A step often takes away the very button that was pressed, so hand the keyboard to whatever comes next.
-  function swap(box, nodes, next) {
-    const held = box.contains(document.activeElement);
-    box.replaceChildren(...nodes.filter(Boolean));
-    if (held) { box.tabIndex = -1; (next || $('button', box) || box).focus({ preventScroll: true }); }
-  }
-  const say = (box, stamp, text, ...more) => {
-    swap(box, [stamp && el('b', { class: 'stamp ' + stamp[1] }, stamp[0]), el('p', { class: stamp ? null : 'idle' }, text), ...more]);
-    if (stamp) reveal(box.parentNode);
+  const root = document.documentElement;
+  const canvas = $('#room');
+  const calm = { // no motion: because the system asks for it, or because the visitor paused it here
+    system: matchMedia('(prefers-reduced-motion: reduce)'),
+    paused: false,
+    get matches() { return this.system.matches || this.paused; },
   };
-  const reveal = (box) => box.scrollIntoView({ block: 'nearest', behavior: calm.matches ? 'auto' : 'smooth' });
-  const button = (text, run, kind) => el('button', { type: 'button', class: kind || 'go', onclick: run }, text);
+  const beside = matchMedia('(min-width: 60em) and (min-aspect-ratio: 13/10)'); // the text stands next to the room
+  const under = matchMedia('(min-width: 70em) and (min-aspect-ratio: 3/2)'); // the first words stand under the painted name
+  let room = null; // the open room, once the 3D is running
+  let now = null; // the pose of the figure and the state of the light, read by the room for every frame
+  let clock = 0; // seconds of animation so far
 
-  // ---------------------------------------------------------------- Verity
-  (function () {
-    const form = $('#invoice'), f = form.elements, out = $('#invoice-result'), verdict = $('.verdict', out), tries = $$('[data-try]', form);
-    const VENDORS = ['Konkan Paper Works', 'Konkan Paper Mills', 'Deccan Freight Lines', 'Sahyadri Machine Tools'].map((name, id) => ({ id, name }));
-    const ORDERS = [['PO-2026-121', 2, 42000, 'OPEN'], ['PO-2026-118', 0, 250000, 'OPEN'], ['PO-2026-130', 3, 720000, 'OPEN'], ['PO-2026-097', 0, 80000, 'CLOSED']];
-    const PREFIX = ['KPW', 'KPM', 'DFL', 'SMT'];
-    const digits = (n) => Math.round(n).toLocaleString('en-IN'), rupees = (n) => '₹' + digits(n);
-    const checks = checklist($('.checks', out), ['It hasn’t been sent before', 'Nothing important is missing', 'The company knows this supplier', 'The order is real and still open', 'The order belongs to this supplier', 'The amount matches the order']);
-    let orders, received, sent, serial = 388, run = 0;
+  // ==================================================================== mood
+  const mood = (function () {
+    const button = $('#lamp');
+    const bar = $('meta[name="theme-color"]');
+    let dark = root.dataset.mood === 'night';
+    let level = dark ? 1 : 0; // slides from day (0) to night (1)
 
-    function drawOrders() {
-      $('#orders').replaceChildren(...orders.map((o) => el('tr', { class: o.status === 'OPEN' ? null : 'shut' },
-        el('td', {}, el('button', { type: 'button', title: 'Fill in an honest invoice for this order', onclick: () => fill(o) }, o.poNumber), el('small', {}, VENDORS[o.vendorId].name)),
-        el('td', {}, el('span', {}, rupees(o.amount)), o.status === 'OPEN' ? null : el('small', {}, el('br'), 'Paid, closed')))));
+    function show() {
+      root.dataset.mood = dark ? 'night' : 'day';
+      button.setAttribute('aria-pressed', String(dark));
+      button.title = dark ? 'Switch the lamp off' : 'Switch the lamp on';
+      bar.content = dark ? '#36200c' : '#eba832';
     }
-    function fill(order, lie) {
-      const v = Object.assign({ vendor: VENDORS[order.vendorId].name, no: PREFIX[order.vendorId] + '-0' + ++serial, po: order.poNumber, amount: digits(order.amount) }, lie);
-      for (const k in v) { f[k].value = v[k]; f[k].classList.toggle('hit', !!lie && k in lie); }
-    }
-    const read = () => ({ vendorName: f.vendor.value.trim(), invoiceNo: f.no.value.trim(), poNumber: f.po.value.trim(), amount: Number(f.amount.value.replace(/[^\d.]/g, '')) || 0 });
-
-    // The same fingerprint the real intake takes, over the invoice's text instead of its PDF.
-    async function fingerprint(inv) {
-      const text = JSON.stringify(inv);
-      try { return Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(text)))).map((b) => b.toString(16).padStart(2, '0')).join(''); } catch (e) { return text; }
-    }
-
-    function explain(inv, r) {
-      if (r.rule === 1) return 'Something is missing: the invoice needs a supplier, a number and an amount.';
-      if (r.why === 'unknown') return 'No supplier called “' + inv.vendorName + '” exists in the company’s records.';
-      if (r.why === 'ambiguous') return '“' + inv.vendorName + '” could be ' + r.candidates.join(' or ') + '. A person has to choose.';
-      if (r.why === 'no-po') return 'There’s no order number, so there’s nothing to check the amount against.';
-      if (r.rule === 3) { const old = orders.find((o) => o.poNumber.toLowerCase() === inv.poNumber.toLowerCase()); return old ? old.poNumber + ' was already paid and closed.' : 'The company never placed an order called ' + inv.poNumber + '.'; }
-      if (r.rule === 4) return r.po.poNumber + ' belongs to ' + VENDORS[r.po.vendorId].name + ', not ' + r.vendor.name + '.';
-      return 'The order says ' + rupees(r.po.amount) + ' and this invoice asks for ' + rupees(inv.amount) + '.';
-    }
-    function pay(order, text) { order.status = 'CLOSED'; drawOrders(); say(verdict, ['Cleared', ''], text); scene('verity', 1); }
-
-    async function send() {
-      const mine = ++run, inv = read(), print = await fingerprint(inv), repeat = received.has(print);
-      if (mine !== run) return false;
-      const r = repeat ? null : rules.verify(inv, { vendors: VENDORS, orders }), stop = repeat ? 0 : r.ok ? 6 : r.rule;
-      received.add(print); sent = { vendor: f.vendor.value, no: f.no.value, po: f.po.value, amount: f.amount.value };
-      checks.clear(); say(verdict, null, 'Checking…'); scene('verity', 0); reveal(out);
-      for (let i = 0; i < 6; i++) {
-        await wait(150); if (mine !== run) return false;
-        checks.mark(i, i === stop ? 'bad' : 'ok', i === 0 && !repeat ? 'New file, fingerprint ' + print.slice(0, 8) : null);
-        if (i === stop) break;
+    function turn() {
+      dark = !dark;
+      try {
+        localStorage.mood = dark ? 'night' : 'day';
+      } catch (e) {
+        // a private window: fine, it just isn't remembered
       }
-      await wait(220); if (mine !== run) return false;
-      if (repeat) { say(verdict, ['Held', 'no'], 'This exact invoice already came in, so it’s skipped. Nothing gets paid twice.'); scene('verity', -1); return true; }
-      if (!r.ok) { say(verdict, ['Held', 'no'], explain(inv, r)); scene('verity', -1); return true; }
-      const who = rules.route(inv.amount);
-      if (who === 'AUTO_APPROVE') { pay(r.po, 'Every field matches and it’s under ₹50,000, so nobody has to approve it.'); return true; }
-      const boss = who === 'CFO' ? 'the CFO' : 'the finance head', limit = who === 'CFO' ? '₹5,00,000' : '₹50,000';
-      say(verdict, ['Waiting', 'wait'], 'Every field matches, but anything over ' + limit + ' needs ' + boss + '.',
-        el('p', { class: 'press' }, button('Approve as ' + boss, () => { if (mine === run) pay(r.po, 'Approved by ' + boss + ', paid, and the order is closed.'); })));
+      show();
+      sound.click();
+      wake();
+    }
+    function step(dt) {
+      if (calm.matches) level = dark ? 1 : 0;
+      else level = clamp(level + (dark ? dt : -dt) * 1.9, 0, 1);
+      return level;
+    }
+    button.addEventListener('click', turn);
+    show();
+    return {
+      turn,
+      step,
+      get dark() { return dark; },
+      get level() { return level; },
+    };
+  })();
+
+  // =================================================================== sound
+  /** A file of this site, or the same bytes from window.FILES, for places that serve one page only. */
+  async function read(path) {
+    if (window.FILES) return Uint8Array.from(atob(window.FILES[path]), (c) => c.charCodeAt(0)).buffer;
+    const answer = await fetch(path);
+    if (!answer.ok) throw new Error(path + ': ' + answer.status);
+    return answer.arrayBuffer();
+  }
+
+  /** Only the first screen has sound. Everywhere else the figure's words are in the bubble, and nothing else. */
+  const sound = (function () {
+    const button = $('#sound'), wave = new Float32Array(1024), kept = {};
+    let on = true, audio = null, voice = null, noise = null, line = null;
+    try {
+      on = localStorage.sound !== 'off';
+    } catch (e) {
+      // a private window: on, until somebody switches it off
+    }
+
+    function show() {
+      button.setAttribute('aria-pressed', String(on));
+      button.title = on ? 'Turn the sound off' : 'Turn the sound on';
+    }
+    /** Browsers allow sound only in answer to a click or a key, so whatever makes a sound starts here. early: before the visitor is on the first screen. */
+    function open(early = false) {
+      if (!on || !window.AudioContext || !(early || camera.section === 'top')) return false;
+      if (!audio) {
+        audio = new AudioContext();
+        voice = audio.createAnalyser();
+        voice.fftSize = wave.length;
+        voice.connect(audio.destination);
+        noise = audio.createBuffer(1, audio.sampleRate / 8, audio.sampleRate);
+        noise.getChannelData(0).forEach((_, i, all) => { all[i] = random() * 2 - 1; });
+      }
+      if (audio.state !== 'running') audio.resume().catch(() => 0);
+      return true;
+    }
+    function turn() {
+      on = !on;
+      try {
+        localStorage.sound = on ? 'on' : 'off';
+      } catch (e) {
+        // not remembered, that's all
+      }
+      show();
+      if (on) click();
+      else stop();
+    }
+
+    /** One spoken line, ready to play. */
+    function recording(name) {
+      kept[name] ??= read(`sounds/${name}.mp3`).then((bytes) => audio.decodeAudioData(bytes));
+      return kept[name].catch((reason) => {
+        delete kept[name];
+        throw reason;
+      });
+    }
+    function stop() { // fades out: a voice that is cut off crackles
+      if (!line) return;
+      const at = audio.currentTime;
+      line.gain.gain.setTargetAtTime(0, at, 0.05);
+      line.source.stop(at + 0.25);
+      line = null;
+    }
+    function play(buffer, done) {
+      stop();
+      const source = audio.createBufferSource(), gain = audio.createGain(), mine = { source, gain };
+      line = mine;
+      source.buffer = buffer;
+      source.connect(gain).connect(voice);
+      source.onended = () => { // the first time, a loudspeaker may need a moment: so this is the end, and no clock
+        if (line !== mine) return;
+        line = null;
+        done();
+      };
+      source.start();
+    }
+    /** How loud the voice is right now, from 0 to 1. */
+    function level() {
+      voice.getFloatTimeDomainData(wave);
+      return clamp((sqrt(wave.reduce((sum, v) => sum + v * v, 0) / wave.length) - 0.015) * 3.8, 0, 0.9);
+    }
+
+    /** A short knock: noise around one pitch, which dies away at once. */
+    function knock(delay, pitch, loud, long) {
+      const at = audio.currentTime + delay, source = audio.createBufferSource(), filter = audio.createBiquadFilter(), gain = audio.createGain();
+      source.buffer = noise;
+      filter.type = 'bandpass';
+      filter.frequency.value = pitch;
+      gain.gain.setValueAtTime(loud, at);
+      gain.gain.exponentialRampToValueAtTime(0.0001, at + long);
+      source.connect(filter).connect(gain).connect(audio.destination);
+      source.start(at, random() * 0.06, long);
+    }
+    function click() { // a switch goes in, and springs back
+      if (!open()) return;
+      knock(0, 3000, 0.3, 0.016);
+      knock(0.002, 800, 0.35, 0.035);
+      knock(0.07, 4200, 0.16, 0.014);
+    }
+
+    button.addEventListener('click', turn);
+    addEventListener('click', () => { if (audio) open(); }); // Safari sometimes wants a real click
+    document.addEventListener('visibilitychange', () => { if (document.hidden) stop(); });
+    show();
+    return {
+      open, turn, recording, play, stop, level, click,
+      get on() { return on; },
+      get playing() { return !!line; },
+    };
+  })();
+
+  // ================================================================= screens
+  const INK = {
+    back: '#1a1420', dots: '#2d2438', line: '#66587a', plain: '#f1e8f4', dim: '#b3a5bd',
+    gold: '#ffc65c', blue: '#9cc8ff', dark: '#1d1226',
+  };
+  const sans = (weight, size) => `${weight} ${size}px "Mona Sans", "Segoe UI", sans-serif`;
+  const nameFont = (size) => `1000 ${size}px Recursive, sans-serif`; // only for the name on the wall
+  const mono = (size) => `500 ${size}px "Recursive Mono", Consolas, monospace`;
+  function sheet(w, h) {
+    const c = document.createElement('canvas');
+    c.width = w;
+    c.height = h;
+    return { c, g: c.getContext('2d'), w, h };
+  }
+
+  const laptop = (function () {
+    const CODE = [
+      'function follow(pointer, dt) {',
+      '  const to = aim(pointer)',
+      '',
+      '  yaw.spring(to.x, dt)',
+      '  pitch.spring(to.y, dt)',
+      '  eyes.look(pointer)',
+      '',
+      '  if (now > nextBlink) blink()',
+      '}',
+    ].join('\n');
+    const page = sheet(1024, 628);
+    let typed = 40; // how much of the code is on the screen
+    let words = null, wordsTyped = 0, size = 44; // or some words instead
+    let dirty = true, drawnAt = 0;
+
+    function colour(word) {
+      if (/^(function|const|if)$/.test(word)) return INK.gold;
+      return /^(spring|look|blink|aim|follow)$/.test(word) ? INK.blue : INK.plain;
+    }
+
+    /** Breaks text into rows of at most so many letters. */
+    function wrap(text, letters) {
+      const rows = [];
+      for (const line of text.split('\n')) {
+        let row = '';
+        for (const word of line.split(' ')) {
+          if (row && (row + ' ' + word).length > letters) {
+            rows.push(row);
+            row = word;
+          } else row = row ? row + ' ' + word : word;
+        }
+        rows.push(row);
+      }
+      return rows;
+    }
+
+    function draw() {
+      const { g, w, h } = page, high = words === null ? 44 : size, line = high * 1.38, top = high + 48;
+      let x = 0, y = 0;
+      g.fillStyle = INK.back;
+      g.fillRect(0, 0, w, h);
+      g.font = mono(high);
+      const wide = g.measureText('m').width;
+      const put = (text, fill) => {
+        g.fillStyle = fill;
+        g.fillText(text, 58 + x * wide, top + y * line);
+        x += text.length;
+      };
+      if (words === null) {
+        for (const part of CODE.slice(0, typed).split(/(\n|\W)/)) {
+          if (part === '\n') { x = 0; y++; } else if (part) put(part, colour(part));
+        }
+      } else {
+        const letters = floor((w - 110) / wide), fits = floor((h - 40) / line);
+        const rows = wrap(words.slice(0, wordsTyped), letters);
+        rows.slice(-fits).forEach((row, i) => {
+          x = 0;
+          y = i;
+          put(row.slice(0, letters), i || rows.length > fits ? INK.plain : INK.gold);
+        });
+      }
+      g.fillStyle = INK.gold; // the cursor
+      g.fillRect(58 + x * wide + 5, top + y * line - high * 0.82, high * 0.45, high);
+    }
+
+    return {
+      /** One key press: the next letter of the code. */
+      key() {
+        if (words !== null) return;
+        typed = typed >= CODE.length ? 0 : typed + 1;
+        while (CODE[typed - 1] === ' ' && CODE[typed] === ' ') typed++; // the editor indents by itself
+        dirty = true;
+      },
+      /** big: a skill, typed out letter by letter. Otherwise a message that somebody is typing already. */
+      say(text, big) {
+        if (text === words) return;
+        words = text;
+        wordsTyped = big ? 0 : text.length;
+        size = big ? 78 : 44;
+        dirty = true;
+      },
+      step(dt) {
+        if (words !== null && wordsTyped < words.length) {
+          wordsTyped = calm.matches ? words.length : min(words.length, wordsTyped + max(1, round(dt * 50)));
+          dirty = true;
+        }
+        if (!dirty || clock - drawnAt < 0.07) return dirty;
+        dirty = false;
+        drawnAt = clock;
+        draw();
+        room.screens.laptop.set(page.c);
+        return false;
+      },
+      redraw() {
+        dirty = true;
+        drawnAt = -1;
+      },
+    };
+  })();
+
+  // Every project gets the same picture: six blocks in a loop, coloured by who does the work. The names and the
+  // sentences come from the list in the page. The room lifts the blocks out of the screen.
+  const monitor = (function () {
+    const W = 1400, H = 787, HALF = [172, 77]; // the drawing, and half a block
+    const STEP = 1.9; // seconds for each step of the story
+    const KINDS = {
+      ai: { name: 'AI', colour: [255, 194, 77], corner: 26 },
+      code: { name: 'Code', colour: [116, 220, 160], corner: 16 },
+      data: { name: 'Data', colour: [146, 192, 255], corner: 34 },
+      people: { name: 'People', colour: [255, 157, 138], corner: HALF[1] },
+    };
+    const page = sheet(W, H);
+    const rgb = (colour) => `rgb(${colour.map(round)})`;
+    const dim = (kind, k) => KINDS[kind].colour.map((v, i) => mix([26, 20, 32][i], v, k));
+    const place = (k) => [240 + 460 * (k < 3 ? k : 5 - k), k < 3 ? 256 : 490]; // clockwise: three on top, three below
+
+    /** The corners of a link, from the edge of one block to the edge of another. */
+    function route(a, b) {
+      const [x, y] = place(a), [u, v] = place(b), dx = sign(u - x), dy = sign(v - y), [hx, hy] = HALF;
+      if (!dy && abs(u - x) < 500) return [[x + dx * hx, y], [u - dx * hx, y]];
+      if (!dy) return [[x, y + hy], [x, y + hy + 36], [u, y + hy + 36], [u, y + hy]]; // two apart: along the bottom
+      if (!dx) return [[x, y + dy * hy], [x, v - dy * hy]];
+      const middle = (y + v) / 2;
+      return [[x + dx * 72, y + dy * hy], [x + dx * 72, middle], [u - dx * 72, middle], [u - dx * 72, v - dy * hy]];
+    }
+
+    /** The point a share t of the way along a link. */
+    function along(points, t) {
+      const lengths = points.slice(1).map((p, i) => hypot(p[0] - points[i][0], p[1] - points[i][1]));
+      let i = 0, left = t * lengths.reduce((a, b) => a + b);
+      while (i < lengths.length - 1 && left > lengths[i]) left -= lengths[i++];
+      return [0, 1].map((k) => mix(points[i][k], points[i + 1][k], left / lengths[i]));
+    }
+
+    const plans = $$('.projects > li').map((li) => {
+      const steps = $$('.flow > li', li);
+      return {
+        name: $('h3', li).textContent,
+        blocks: steps.map((step) => {
+          const name = $('b', step).textContent;
+          return { kind: step.dataset.kind, name, rest: step.textContent.slice(name.length).trim() };
+        }),
+        links: $('.flow', li).dataset.links.split(' ').map((link) => { // "4>2" runs in step 4, "5>3@3" in step 3
+          const [, from, to, , step] = link.match(/(\d)>(\d)(@(\d))?/);
+          return { step: +(step ?? from), to: +to, kind: steps[from].dataset.kind, points: route(+from, +to) };
+        }),
+      };
+    });
+
+    function pad(g, x, y, hx, hy, corner) {
+      g.beginPath();
+      if (g.roundRect) g.roundRect(x - hx, y - hy, hx * 2, hy * 2, corner);
+      else g.rect(x - hx, y - hy, hx * 2, hy * 2);
+      g.fill();
+    }
+    function write(g, text, x, y, font, fill, align = 'left') {
+      g.font = font;
+      g.fillStyle = fill;
+      g.textAlign = align;
+      g.fillText(text, x, y);
+    }
+
+    function drawTitle(g, plan) {
+      write(g, plan.name, 68, 110, sans(750, 70), INK.gold);
+      let x = W - 68;
+      for (const { name, colour } of Object.values(KINDS).reverse()) { // what the colours mean, from the right
+        write(g, name, x, 106, sans(550, 37), INK.dim, 'right');
+        x -= g.measureText(name).width + 26;
+        g.fillStyle = rgb(colour);
+        pad(g, x, 93, 14, 14, 7);
+        x -= 44;
+      }
+    }
+
+    function drawLink(g, link, busy) {
+      const { points } = link, end = points[points.length - 1], before = points[points.length - 2];
+      const dx = sign(end[0] - before[0]), dy = sign(end[1] - before[1]);
+      g.strokeStyle = g.fillStyle = busy ? rgb(KINDS[link.kind].colour) : INK.line;
+      g.lineWidth = 9;
+      g.lineCap = g.lineJoin = 'round';
+      g.beginPath();
+      g.moveTo(...points[0]);
+      for (const [x, y] of points.slice(1, -1)) g.lineTo(x, y);
+      g.lineTo(end[0] - dx * 18, end[1] - dy * 18);
+      g.stroke();
+      g.beginPath(); // the arrow head
+      g.moveTo(end[0] - dx * 3, end[1] - dy * 3);
+      g.lineTo(end[0] - dx * 27 - dy * 17, end[1] - dy * 27 - dx * 17);
+      g.lineTo(end[0] - dx * 27 + dy * 17, end[1] - dy * 27 + dx * 17);
+      g.fill();
+    }
+
+    function drawBlock(g, { kind, name }, k, bright, flat) {
+      const [x, y] = place(k), [hx, hy] = HALF, { corner } = KINDS[kind];
+      if (flat) { // no 3D here, so the side is drawn as well
+        g.fillStyle = rgb(dim(kind, 0.5));
+        pad(g, x, y + 16, hx, hy, corner);
+      }
+      g.fillStyle = rgb(dim(kind, bright));
+      pad(g, x, y, hx, hy, corner);
+      let size = 50, rows = [name];
+      const widest = () => { g.font = sans(700, size); return max(...rows.map((row) => g.measureText(row).width)); };
+      if (widest() > hx * 2 - 90 && name.includes(' ')) rows = name.split(' ');
+      while (widest() > hx * 2 - 56) size--;
+      rows.forEach((row, i) => write(g, row, x, y + size * (0.35 + (i - (rows.length - 1) / 2) * 1.06), sans(700, size), INK.dark, 'center'));
+    }
+
+    function drawSentence(g, { kind, name, rest }) {
+      let size = 54, start, wide;
+      do {
+        size -= 2;
+        g.font = sans(700, size);
+        start = g.measureText(name + ' ').width;
+        g.font = sans(500, size);
+        wide = start + g.measureText(rest).width;
+      } while (wide > W - 136);
+      write(g, name, 68, 708, sans(700, size), rgb(KINDS[kind].colour));
+      write(g, rest, 68 + start, 708, sans(500, size), INK.plain);
+    }
+
+    /** One project. active: the step to light up, or -1 for all of them. flat: only the blocks and the links. */
+    function draw(g, plan, active, flat) {
+      g.textBaseline = 'alphabetic';
+      g.fillStyle = INK.back;
+      g.fillRect(0, 0, W, H);
+      g.fillStyle = INK.dots;
+      for (let y = 34; y < H; y += 56) for (let x = 28; x < W; x += 56) g.fillRect(x, y, 4, 4);
+      if (!flat) drawTitle(g, plan);
+      for (const busy of [false, true]) { // the busy links on top
+        for (const link of plan.links) if ((link.step === active) === busy) drawLink(g, link, busy);
+      }
+      plan.blocks.forEach((block, k) => drawBlock(g, block, k, active < 0 || active === k ? 1 : 0.66, flat));
+      if (!flat && active >= 0) drawSentence(g, plan.blocks[active]);
+    }
+
+    // The same blocks in 3D. Twelve numbers each: centre, half size, foot, height, corner, bevel, colour, face.
+    const boxes = new Float32Array(12 * 64), lift = plans[0].blocks.map(() => [0, 0]);
+    let count = 0;
+    function put(x, y, hx, hy, foot, height, corner, bevel, colour, face) {
+      const [r, g, b] = colour;
+      boxes.set([x, y, hx, hy, foot, height, corner, bevel, r / 255, g / 255, b / 255, face], 12 * count++);
+    }
+    function raise(k, kind, height, bright) {
+      if (height < 2) return;
+      const [x, y] = place(k), [hx, hy] = HALF, { corner } = KINDS[kind], colour = dim(kind, bright);
+      if (kind === 'ai') { // two steps
+        put(x, y, hx, hy, 0, height * 0.45, corner, 8, dim(kind, bright * 0.8), 0);
+        put(x, y, hx - 13, hy - 13, height * 0.45, height * 0.55, corner - 8, 9, colour, 1);
+      } else if (kind === 'data') { // a stack of discs
+        for (let i = 0; i < 3; i++) put(x, y, hx, hy, height * 0.37 * i, height * 0.26, corner, 7, colour, i === 2 ? 1 : 0);
+      } else if (kind === 'people') put(x, y, hx, hy, 0, height * 0.8, corner, 20, colour, 1);
+      else put(x, y, hx, hy, 0, height, corner, 8, colour, 1);
+    }
+
+    let shown = 0, next = 0; // the project on the screen, and the one that is wanted
+    let active = calm.matches ? -1 : 0, time = 0, since = 0; // the step, the time in it, the time since the project came up
+    let pointed = -1, dirty = true, ended = () => {};
+
+    function change(still) {
+      if (next === shown || !(still || lift.every(([height]) => height < 4))) return; // the old blocks sink first
+      shown = next;
+      active = still ? -1 : 0;
+      time = since = 0;
+      dirty = true;
+    }
+    function tell(dt) {
+      const before = time;
+      time += dt;
+      for (const link of plans[shown].links) {
+        if (link.step === active && before < 1.25 && time >= 1.25) lift[link.to][1] += 650; // something arrived: a nudge
+      }
+      if (time < STEP) return;
+      time = 0;
+      if (pointed >= 0) return; // the visitor is pointing at this step: play it again
+      active = (active + 1) % 6;
+      dirty = true;
+      if (!active) ended();
+    }
+    /** running: whether somebody can see the monitor, so that the story goes on. */
+    function step(dt, running) {
+      const still = calm.matches;
+      change(still);
+      const { blocks, links } = plans[shown], here = next === shown;
+      since += dt;
+      if (running && here && !still && since > 0.7) tell(dt);
+
+      count = 0;
+      blocks.forEach(({ kind }, k) => {
+        const goal = !here || since < k * 0.07 ? 0 : active === k ? 122 : 76;
+        const height = still ? 76 : max(0, spring(lift[k], goal, here ? 11 : 20, min(dt, 0.034)));
+        raise(k, kind, height, active < 0 || active === k ? 1 : 0.66);
+      });
+      for (const link of links) {
+        if (!here || still || link.step !== active) continue;
+        for (let i = 0; i < 3; i++) { // three packets travel along every busy link
+          const t = (time - 0.12 - i * 0.13) / 0.95;
+          if (t <= 0 || t >= 1) continue;
+          const [x, y] = along(link.points, ramp(0, 1, t));
+          put(x, y, 14, 14, 20, 26, 9, 8, KINDS[link.kind].colour.map((v) => v * 1.12), 0);
+        }
+      }
+      room.blocks(boxes, count);
+
+      if (!dirty) return;
+      dirty = false;
+      draw(page.g, plans[shown], active);
+      room.screens.monitor.set(page.c);
+    }
+
+    return {
+      step,
+      /** Where a block stands in the room. */
+      where(k) {
+        const { o, x, y, z } = room.screen, [u, v] = place(k);
+        return o.map((q, i) => q + x[i] * u + y[i] * v + z[i] * 90);
+      },
+      /** Which block a line of sight meets, or -1. */
+      meets(eye, ray) {
+        const { o, x, y, z } = room.screen, from = eye.map((q, i) => q - o[i] - z[i] * 80);
+        const t = -dot(from, z) / dot(ray, z), p = from.map((q, i) => q + ray[i] * t);
+        const u = dot(p, x) / dot(x, x), v = dot(p, y) / dot(y, y);
+        const inside = (k) => abs(place(k)[0] - u) < HALF[0] + 14 && abs(place(k)[1] - v) < HALF[1] + 14;
+        return t > 0 ? [0, 1, 2, 3, 4, 5].findIndex(inside) : -1;
+      },
+      show(i) {
+        if (i === next) return;
+        next = i;
+        pointed = -1;
+      },
+      /** Stay at one step while the visitor points at its block. */
+      point(k) {
+        if (k === pointed) return;
+        pointed = k;
+        const goal = k >= 0 ? k : calm.matches ? -1 : active;
+        if (goal === active) return;
+        active = goal;
+        time = 0;
+        dirty = true;
+      },
+      onEnd(f) { ended = f; },
+      redraw() { dirty = true; },
+      /** The same picture without 3D, for small screens and for browsers without WebGL. */
+      picture(i) {
+        const { c, g, w } = sheet(800, 292);
+        g.scale(w / W, w / W);
+        g.translate(0, -138);
+        draw(g, plans[i], -1, true);
+        c.className = 'plan';
+        c.setAttribute('aria-hidden', 'true');
+        return c;
+      },
+      get shown() { return next; },
+      get active() { return max(0, active); },
+    };
+  })();
+
+  // ================================================================== camera
+  // One view for each section. half: the slope from the middle to the upper edge of the free part of the window;
+  // need: the shape (width / height) that the subject takes up, so that it always fits.
+  const VIEWS = {
+    top: { eye: [0, 132, 205], at: [0, 107, 0], half: 0.24, need: 1.72 },
+    poster: { eye: [0, 130, 215], at: [0, 121, 0], half: 0.335, need: 0.6 }, // the first view on a phone
+    projects: { eye: [20, 141, -81], at: [-73, 104, 34], half: 0.248, need: 1.08 },
+    experience: { eye: [15, 121, 98], at: [-3, 111, 0], half: 0.322, need: 0.95 },
+    skills: { eye: [2, 169, 6], at: [1, 79, 47.5], half: 0.325, need: 0.9 },
+    contact: { eye: [-8, 122, 114], at: [0, 114, 0], half: 0.226, need: 0.9 },
+  };
+  const parts = ['top', 'projects', 'experience', 'skills', 'contact'].map((id) => ({ id, node: $('#' + id) }));
+
+  const camera = (function () {
+    const links = $$('.top nav a');
+    let W = 0, H = 0, high = 0; // the canvas, and the height of the window
+    let tops = [], frames = [], at = 0, current = '';
+
+    /** Finds where the sections are, and which part of the window is free for each view. */
+    function measure() {
+      W = canvas.clientWidth;
+      H = canvas.clientHeight;
+      high = innerHeight;
+      if (!W || !H) return false;
+      const bar = $('.top').offsetHeight, scrolled = scrollY;
+      tops = parts.map((p) => p.node.getBoundingClientRect().top + scrolled);
+      frames = parts.map((p, i) => {
+        const tall = $('.window', p.node).offsetHeight || high * 0.6;
+        let free = { x: 0, y: 0, w: W, h: high };
+        if (i ? !beside.matches : !under.matches) free = { x: 0, y: bar, w: W, h: tall - bar + (i ? 0 : 14) };
+        else if (i) free = { x: 0, y: bar, w: W * 0.535, h: high - bar };
+        const shape = free.w / free.h, poster = !i && shape < 1.15, view = VIEWS[poster ? 'poster' : p.id];
+        return {
+          eye: view.eye, at: view.at, shape, poster, free,
+          slope: (view.half * max(1, view.need / shape) * H) / free.h,
+          sx: (2 * (free.x + free.w / 2)) / W - 1,
+          sy: 1 - (2 * (free.y + free.h / 2)) / H,
+        };
+      });
       return true;
     }
 
-    const TRICKS = {
-      honest: () => fill(orders.find((o) => o.status === 'OPEN') || orders[0]),
-      amount: () => { const o = orders[1]; fill(o, { amount: digits(o.amount + 40000) }); },
-      name: () => fill(orders[1], { vendor: 'Konkan Paper Worx' }),
-      closed: () => { const o = orders[3]; fill(o, { po: o.poNumber }); },
-      twice: () => { if (sent) for (const k in sent) { f[k].value = sent[k]; f[k].classList.remove('hit'); } },
+    /** 1.3 means: 30 % of the way from the second section to the third. The camera flies while no text is being read. */
+    function where(y) {
+      let p = 0;
+      for (let i = 1; i < tops.length; i++) {
+        const from = beside.matches ? tops[i] - high * 0.8 : max(tops[i - 1] + high * 0.45, tops[i] - high * 1.9);
+        const to = beside.matches ? tops[i] - high * 0.16 : max(from + high * 0.3, tops[i] - high * 0.95);
+        p += clamp((y - from) / (to - from), 0, 1);
+      }
+      return p;
+    }
+
+    /** Between two views the camera flies around the figure, so it never flies through it. round: past its other side. */
+    function swing(a, b, t, round) {
+      const A = atan2(a[0], a[2] - 8) - (round ? 2 * PI : 0), B = atan2(b[0], b[2] - 8);
+      const angle = mix(A, B, t), arch = sin(PI * t) * abs(A - B) * 9;
+      const radius = mix(hypot(a[0], a[2] - 8), hypot(b[0], b[2] - 8), t) + arch;
+      return [sin(angle) * radius, mix(a[1], b[1], t) + arch, 8 + cos(angle) * radius];
+    }
+
+    /** Puts the camera where the scroll position wants it, turned a little by the visitor. */
+    function set(orbit, lift) {
+      at = calm.matches ? round(where(scrollY)) : where(scrollY);
+      const i = min(frames.length - 2, floor(at)), way = ramp(0, 1, at - i), A = frames[i], B = frames[i + 1], v = room.view;
+      const eye = swing(A.eye, B.eye, way, i === 1); // to the projects past one side, and back past the other
+      v.at = A.at.map((q, k) => mix(q, B.at[k], way));
+      const [dx, dy, dz] = eye.map((q, k) => q - v.at[k]), side = hypot(dx, dz), far = hypot(side, dy);
+      const a = atan2(dx, dz) + orbit, up = atan2(dy, side) + lift;
+      v.eye = [v.at[0] + sin(a) * cos(up) * far, v.at[1] + sin(up) * far, v.at[2] + cos(a) * cos(up) * far];
+      v.fov = (2 * atan(mix(A.slope, B.slope, way)) * 180) / PI;
+      v.sx = mix(A.sx, B.sx, way);
+      v.sy = mix(A.sy, B.sy, way);
+      now.name = 1 - ramp(0.12, 0.55, at); // the painted name is for the first view only
+    }
+
+    /** The page follows along: the header, the colour behind the text, the current link. */
+    function note() {
+      const y = scrollY, end = y + high >= root.scrollHeight - 4;
+      root.classList.toggle('away', y > high * 0.35);
+      root.style.setProperty('--gone', ramp(0.03, 0.2, y / high).toFixed(3)); // the first words fade before the camera leaves
+      root.dataset.at = parts[round(where(y))].id;
+      const reached = end ? parts.length : tops.filter((t) => y + high * 0.45 >= t).length, { id } = parts[max(1, reached) - 1];
+      if (id === current) return;
+      current = id;
+      for (const a of links) {
+        if (a.hash === '#' + id) a.setAttribute('aria-current', 'true');
+        else a.removeAttribute('aria-current');
+      }
+    }
+
+    /** From a point in the room to a point in the window ... */
+    function spot(p) {
+      const { r, u, f } = room.cam, v = room.view, d = p.map((q, k) => q - v.eye[k]), z = dot(f, d), k = tan((v.fov * PI) / 360);
+      return {
+        x: ((dot(r, d) / z / k / (W / H) + v.sx + 1) / 2) * W,
+        y: ((1 - dot(u, d) / z / k - v.sy) / 2) * H,
+        scale: H / 2 / z / k,
+        z,
+      };
+    }
+    /** ... and back: the line of sight through a point in the window. */
+    function ray(x, y) {
+      const { r, u, f } = room.cam, v = room.view, k = tan((v.fov * PI) / 360);
+      const a = ((2 * x) / W - 1 - v.sx) * k * (W / H), b = (1 - (2 * y) / H - v.sy) * k;
+      return f.map((q, i) => q + r[i] * a + u[i] * b);
+    }
+
+    return {
+      measure, set, note, spot, ray,
+      get at() { return at; },
+      get section() { return parts[round(at)].id; },
+      get first() { return frames[0]; },
+      get frame() { return frames[round(at)]; },
+      get size() { return [W, H, high]; },
     };
-    function restart() {
-      run++; orders = ORDERS.map(([poNumber, vendorId, amount, status]) => ({ poNumber, vendorId, amount, status })); received = new Set(); sent = null;
-      drawOrders(); checks.clear(); tries.forEach((t) => t.setAttribute('aria-pressed', 'false')); scene('verity', 0);
-      say(verdict, null, 'Six checks run in order, and the first one that fails holds the invoice.');
-    }
-    tries.forEach((t) => t.addEventListener('click', async () => {
-      tries.forEach((o) => o.setAttribute('aria-pressed', String(o === t)));
-      const name = t.dataset.try;
-      if (name === 'honest' && !orders.some((o) => o.status === 'OPEN')) restart();
-      const first = name === 'twice' && !sent;
-      if (first) TRICKS.honest(); else TRICKS[name]();
-      if ((await send()) && first) { await wait(1100); if (sent) { TRICKS.twice(); send(); } }
-    }));
-    form.addEventListener('submit', (e) => { e.preventDefault(); send(); });
-    form.addEventListener('input', (e) => { e.target.classList.remove('hit'); tries.forEach((t) => t.setAttribute('aria-pressed', 'false')); });
-    f.amount.addEventListener('change', () => { const n = read().amount; if (n) f.amount.value = digits(n); });
-    $('#invoice-reset').addEventListener('click', () => { restart(); fill(orders[0]); });
-    restart();
   })();
 
-  // ---------------------------------------------------------------- Bilty
-  (function () {
-    const form = $('#load'), f = form.elements, out = $('#load-result'), text = $('.verdict', out), [above, below] = $$('.slip', out);
-    const usd = (n) => '$' + (n / 1e6).toFixed(2), NUMBER = { steady: 0, hustler: 1, express: 2 };
-    const time = (m) => [m >= 60 && Math.floor(m / 60) + 'h', m % 60 && (m % 60) + 'm'].filter(Boolean).join(' ');
-    let run = 0;
-    f.lane.append(...rules.LANES.map((l) => el('option', { value: l.id }, l.from.replace(' Port', '') + ' to ' + l.to + ', ' + l.km + ' km')));
-    const ontime = () => { const said = f.ontime.value + '%'; $('#ontime-out').textContent = said; f.ontime.setAttribute('aria-valuetext', said); };
-    f.ontime.addEventListener('input', ontime); ontime();
+  // The name is painted on the wall, as large as the window allows. The first words of the page stand under it.
+  const poster = (function () {
+    const WALL = 72; // cm behind the figure
+    const KERN = -0.03; // letter spacing, in heights of the type
+    const ruler = sheet(8, 8).g;
+    let words = [], box = [0, 0, 1, 1], half = 1, painted = '';
 
-    function idle() {
-      run++; scene('bilty', 'idle'); above.replaceChildren(); below.replaceChildren();
-      say(text, null, 'Steady, Hustler and Express are waiting for a load. The score is half price, 30% track record and 20% speed.');
+    function width(text) {
+      ruler.font = nameFont(100);
+      return ruler.measureText(text).width / 100 + KERN * text.length;
+    }
+    function layout() {
+      const first = camera.first, view = first.poster ? VIEWS.poster : VIEWS.top;
+      const slope = view.half * max(1, view.need / first.shape);
+      half = slope * (view.eye[2] + WALL) * first.shape; // half the window, in cm on the wall
+      if (first.poster) { // two lines above the head
+        const size = min(39, (half * 1.72) / width('Malviya')), wide = width('Malviya') * size, y = 150;
+        words = [['Sourav', -wide / 2, y + size * 0.88, size], ['Malviya', -wide / 2, y, size]];
+        box = [-wide / 2 - 4, y - size * 0.3, wide + 8, size * 2.05];
+        return;
+      }
+      const gap = 19; // room for the head
+      const share = mix(0.92, 0.8, clamp((first.shape - 1.6) / 0.6, 0, 1));
+      const size = clamp((half * share - gap) / width('Malviya'), 14, 26), y = 118 + (26 - size) * 0.2; // not wider, or it would run behind the monitor
+      const left = -gap - width('Sourav') * size, reach = max(-left, gap + width('Malviya') * size) + 6;
+      words = [['Sourav', left, y, size], ['Malviya', gap, y, size]];
+      box = [-reach, y - size * 0.35, reach * 2, size * 1.4];
+      if (under.matches) standUnder(left, y, slope);
     }
 
-    function why(win, rest) {
-      const cheap = rest.find((b) => b.price < win.price), fast = rest.find((b) => b.eta < win.eta);
-      if (cheap) return cheap.name + ' is ' + usd(win.price - cheap.price) + ' cheaper but only arrives on time ' + cheap.reputation.onTimeBps / 100 + '% of the time.';
-      if (fast) return fast.name + ' would get there sooner, but asks ' + usd(fast.price - win.price) + ' more.';
-      return rest.length ? 'It’s the cheapest and the quickest.' : 'Nobody else qualified.';
+    /** Places the first words between the name and the sleeve. */
+    function standUnder(left, y, slope) {
+      const [W, , high] = camera.size, { eye, at } = VIEWS.top, tilt = atan2(eye[1] - at[1], eye[2]);
+      const inWindow = (px, py, pz) => { // for the camera of the first view
+        const dy = py - eye[1], dz = eye[2] - pz, d = dz * cos(tilt) - dy * sin(tilt), u = dy * cos(tilt) + dz * sin(tilt);
+        return [W / 2 + ((px / d / slope) * high) / 2, high / 2 - ((u / d / slope) * high) / 2];
+      };
+      const start = inWindow(left, y, -WALL), sleeve = inWindow(-34, 90, 4);
+      root.style.setProperty('--intro-x', round(start[0]) + 'px');
+      root.style.setProperty('--intro-y', round(start[1] + high * 0.045) + 'px');
+      root.style.setProperty('--intro-w', round(max(170, sleeve[0] - start[0] - 8)) + 'px');
     }
 
-    function table(a, stage) {
-      const score = {}; if (stage > 1) a.result.ranking.forEach((r) => { score[r.id] = r.score; });
-      const gone = {}; if (stage > 1) a.result.dropped.forEach((d) => { gone[d.id] = d.rule === 'R3' ? 'Too often late' : 'Over budget'; });
-      return el('table', { class: 'bids' },
-        el('thead', {}, el('tr', {}, ...['Truck', 'Price', 'Takes', 'On time', 'Score'].map((h) => el('th', { scope: 'col' }, h)))),
-        el('tbody', {}, rules.CARRIERS.map((c) => {
-          const b = a.bids.find((x) => x.id === c.id);
-          if (!b) return el('tr', { class: 'out' }, el('td', {}, c.name), el('td', { colspan: 4 }, 'Only carries 40 ft'));
-          const cut = stage > 0 && b.price !== b.first;
-          return el('tr', { class: stage > 1 && a.result.winner && a.result.winner.id === c.id ? 'win' : gone[c.id] ? 'out' : null },
-            el('td', {}, c.name), el('td', {}, cut ? [el('s', {}, usd(b.first)), usd(b.price)] : usd(b.first)), el('td', {}, time(b.eta)), el('td', {}, b.reputation.onTimeBps / 100 + '%'),
-            el('td', {}, gone[c.id] || (score[c.id] ? (score[c.id] / 100).toFixed(1) : '')));
-        })));
+    function paint() {
+      const wide = min(2048, round((box[2] / half) * camera.size[0] * 0.62 * min(2, devicePixelRatio || 1))), key = [wide, ...box].join();
+      if (key === painted) return;
+      painted = key;
+      const k = wide / box[2], { c, g } = sheet(wide, round(box[3] * k));
+      g.fillStyle = '#000';
+      g.fillRect(0, 0, c.width, c.height);
+      g.fillStyle = '#fff';
+      for (const [text, x, y, size] of words) {
+        const base = (box[1] + box[3] - y) * k, spacing = KERN * size * k;
+        let at = (x - box[0]) * k;
+        g.font = nameFont(size * k);
+        if ('letterSpacing' in g) {
+          g.letterSpacing = spacing + 'px';
+          g.fillText(text, at, base);
+        } else {
+          for (const letter of text) {
+            g.fillText(letter, at, base);
+            at += g.measureText(letter).width + spacing;
+          }
+        }
+      }
+      room.paint(c, box);
+    }
+    return { layout, paint, forget() { painted = ''; } };
+  })();
+
+  // ================================================================== figure
+  const figure = (function () {
+    const LAPTOP = [0, 86, 58], HEAD = [0, 113.5, -3], NECK = [0, 100, -2];
+    const yaw = [0, 0], pitch = [0, 0], smile = [0.4, 0], brow = [0, 0], mouth = [0, 0]; // springs
+    const gaze = [[0, 0], [118, 0], [200, 0]]; // the point the figure looks at, also on springs
+    const keys = new Array(8).fill(1); // one for each finger: 0 when it goes down, 1 when it is back
+    let mode = 'work', until = 2.2, blinkAt = 1.6, blink = 1, keyAt = 0, smileUntil = 0, typingUntil = 0;
+
+    function press() {
+      keys[floor(random() * 8)] = 0;
+      if (mode === 'work') laptop.key();
     }
 
-    async function auction() {
-      const mine = ++run, lane = rules.LANES.find((l) => l.id === f.lane.value), size = f.size.value;
-      const a = rules.auction({ km: lane.km, size, onTime: { steady: 9700, hustler: f.ontime.value * 100, express: 9200 } });
-      const show = (stage, line, ...more) => { above.replaceChildren(table(a, stage)); swap(text, [el('p', {}, line), ...more]); reveal(out); };
-      below.replaceChildren(); scene('bilty', 'idle'); scene('bilty', 'bid');
-      show(0, a.bids.length + ' bids are in. The broker asks the dearer trucks to come down.');
-      await wait(1300); if (mine !== run) return;
-      const asked = a.bids.filter((b) => b.asked), took = asked.filter((b) => b.accepted).map((b) => b.name), kept = asked.filter((b) => !b.accepted).map((b) => b.name);
-      show(1, 'The counter-offer is the middle bid less 5%, ' + usd(a.target) + '. ' + [took.length && took.join(' and ') + ' took it', kept.length && kept.join(' and ') + ' refused'].filter(Boolean).join(', ') + '.');
-      await wait(1700); if (mine !== run) return;
-      const r = a.result, w = r.winner, ask = r.decision === 'needs_approval';
-      scene('winner', NUMBER[w.id]); scene('bilty', 'won');
-      show(2, w.name + ' wins with ' + (w.score / 100).toFixed(1) + ' points. ' + why(a.bids.find((b) => b.id === w.id), r.ranking.slice(1)) + (ask ? ' At ' + usd(w.total) + ' with the fee, it’s over $5.00, so a person has to say yes.' : ''),
-        el('p', { class: 'press' }, button(ask ? 'Approve ' + usd(w.total) + ' and load up' : 'Lock ' + usd(w.total) + ' and load up', () => { if (mine === run) carry(mine, w, lane, size); })));
+    /** What the figure is busy with: the visitor, the laptop or the monitor. */
+    function choose(section, fresh) {
+      if (section === 'projects') return 'screen';
+      if (section === 'skills') return 'type';
+      if (talk.busy) return 'you';
+      if (section === 'contact') return typingUntil > clock ? 'type' : 'you';
+      if (fresh) return 'you';
+      if (clock < until) return mode === 'you' ? 'you' : 'work';
+      const other = mode === 'work' ? 'you' : 'work';
+      until = clock + (other === 'work' ? 5 + random() * 4 : 2.6 + random() * 2);
+      return other;
     }
 
-    function carry(mine, w, lane, size) {
-      const part = rules.split(w.price);
-      const tracks = [['At pickup', part.pickup, '#2b77b3', 30], ['On signature', part.delivery, '#17633c', 70], ['Broker’s 5% fee', w.fee, '#7b2231', 5]];
-      const bars = tracks.map(([, , colour, grow]) => el('i', { style: '--part:' + colour + ';flex:' + grow })), notes = tracks.map(([n, v]) => el('li', {}, n + ' ' + usd(v)));
-      const paid = (...n) => n.forEach((i) => { bars[i].className = 'paid'; notes[i].className = 'paid'; notes[i].append(', paid'); });
-      const canvas = el('canvas', { 'aria-label': 'Sign here with a mouse or finger', role: 'img' }), pad = el('div', { class: 'pad' }, canvas, el('span', {}, 'Received in good order, ' + lane.to));
-      const release = button('Release the last 70%', () => {
-        if (mine !== run) return;
-        const again = button('Run another load', () => { idle(); f.lane.focus(); });
-        paid(1, 2); scene('bilty', 'done');
-        text.replaceChildren(el('p', {}, 'Delivered. ' + w.name + ' was paid ' + usd(w.price) + ' in two parts, and nobody had to chase an invoice.'), el('p', { class: 'press' }, again));
-        again.focus({ preventScroll: true }); below.replaceChildren(money);
+    /** How far the head turns for a point. It does most of the way ... */
+    function angles(point, share) {
+      const [dx, dy, dz] = point.map((q, k) => q - HEAD[k]);
+      return [clamp(atan2(dx, dz) * share, -0.95, 0.95), clamp(-atan2(dy, hypot(dx, dz)) * share, -0.3, 0.42)];
+    }
+    /** ... and the eyes do the rest. */
+    function look(point) {
+      const turned = room.turnOf(now.yaw, now.pitch, now.roll);
+      const eye = (s) => {
+        const at = turned([3.8 * s, 13.4, 7.6]); // the eye, seen from the neck
+        const d = room.inHead(point.map((q, k) => q - NECK[k] - at[k])), l = hypot(...d);
+        const x = clamp(d[0] / l, -0.44, 0.44), y = clamp(d[1] / l, -0.4, 0.15); // up only a little: no staring from under the brows
+        return [x, y, sqrt(max(0.1, 1 - x * x - y * y))];
+      };
+      now.eyeL = eye(-1);
+      now.eyeR = eye(1);
+    }
+
+    function step(dt) {
+      const { eye } = room.view, fresh = pointer.seen && clock - pointer.at < 5;
+      mode = choose(camera.section, fresh);
+      const you = mode === 'you', busy = mode === 'work' || mode === 'type';
+      let to = [LAPTOP[0] + sin(clock * 1.9) * 6, LAPTOP[1], LAPTOP[2]];
+      if (talk.glance) to = talk.glance === 'lamp' ? room.info.lamp.at : LAPTOP;
+      else if (mode === 'screen') to = monitor.where(monitor.active);
+      else if (you && !fresh) to = [eye[0], eye[1] - 2, eye[2]];
+      else if (you) { // a point under the pointer, somewhere between the figure and the visitor
+        const far = hypot(eye[0], eye[1] - HEAD[1], eye[2]) * 0.6, ray = camera.ray(pointer.x, pointer.y);
+        to = eye.map((q, k) => q + ray[k] * far);
+      }
+
+      const point = gaze.map((s, k) => spring(s, to[k], you ? 13 : 9, dt)), [y, p] = angles(point, busy ? 0.6 : 0.72);
+      const loud = talk.mouth();
+      now.talk = clamp(spring(mouth, loud, 34, dt), 0, 1);
+      now.yaw = spring(yaw, y, 5.5, dt) + sin(clock * 0.63) * 0.012; // never perfectly still
+      now.pitch = spring(pitch, p + loud * 0.05, 5.5, dt) + sin(clock * 0.83 + 1) * 0.008;
+      now.roll = -now.yaw * 0.1 + sin(clock * 0.41) * 0.012;
+      look(point);
+
+      if (clock > blinkAt) {
+        blink = 0;
+        blinkAt = clock + (random() < 0.18 ? 0.32 : 2.4 + random() * 3.6);
+      }
+      blink = min(1, blink + dt / 0.17);
+      now.lid = max(0, -now.eyeL[1]) * 0.42 + sin(PI * blink) * 0.86; // the lids follow the eyes down
+      now.smile = spring(smile, clock < smileUntil ? 1 : you ? 0.72 : 0.38, 6, dt);
+      now.brow = spring(brow, clock < smileUntil ? 0.42 : loud * 0.3, 9, dt);
+      now.breath = sin(clock * 1.55);
+
+      if (busy && clock > keyAt) {
+        press();
+        keyAt = clock + (random() < 0.09 ? 0.5 + random() * 0.6 : 0.075 + random() * 0.12);
+      }
+      keys.forEach((k, i) => {
+        keys[i] = min(1, k + dt / 0.15);
+        now.fingers[i] = sin(PI * keys[i]) * 0.2;
       });
-      release.disabled = true;
-      const sign = signature(canvas, () => { release.disabled = false; if (document.activeElement === forMe) release.focus({ preventScroll: true }); });
-      const forMe = button('Sign for me', () => sign.auto(), 'undo'), money = el('div', { class: 'money' }, el('div', { class: 'track', 'aria-hidden': 'true' }, bars), el('ul', {}, notes));
-      above.replaceChildren(); below.replaceChildren(money, pad, el('p', { class: 'press' }, release, forMe));
-      swap(text, [el('p', {}, w.name + ' has the container and its first 30%. The rest stays locked until someone signs for it.')], forMe);
-      sign.size(); requestAnimationFrame(() => paid(0));
-      scene('bilty', 'loaded'); reveal(out);
     }
 
-    function signature(canvas, done) {
-      const g = canvas.getContext('2d'); let last = null, length = 0;
-      const line = (x, y) => { if (last) { g.beginPath(); g.moveTo(...last); g.lineTo(x, y); g.stroke(); length += Math.hypot(x - last[0], y - last[1]); if (length > 70) done(); } last = [x, y]; };
-      const spot = (e) => { const r = canvas.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; };
-      canvas.addEventListener('pointerdown', (e) => { canvas.setPointerCapture(e.pointerId); last = null; line(...spot(e)); });
-      canvas.addEventListener('pointermove', (e) => { if (e.buttons) (e.getCoalescedEvents ? e.getCoalescedEvents() : [e]).forEach((c) => line(...spot(c))); });
-      return {
-        size() { const r = canvas.getBoundingClientRect(), d = Math.min(3, devicePixelRatio || 1); canvas.width = r.width * d; canvas.height = r.height * d; g.scale(d, d); g.lineWidth = 2.6; g.lineCap = g.lineJoin = 'round'; g.strokeStyle = '#17325c'; },
-        async auto() {
-          const w = Math.min(260, canvas.clientWidth * 0.6), x0 = canvas.clientWidth * 0.16; last = null;
-          for (let i = 0; i <= 70; i++) { const t = i / 70; line(x0 + w * (t + 0.05 * Math.sin(t * 31)), 58 - 30 * Math.exp(-t * 2.2) * Math.sin(t * 22) - 12 * Math.sin(t * 47) * (1 - t) - 8 * t); if (i % 3 === 0) await wait(8); }
-          done();
-        },
-      };
+    /** For visitors who prefer less motion: the figure looks at the right thing and stays that way. */
+    function still() {
+      const point = { projects: monitor.where(1), skills: LAPTOP }[camera.section] || room.view.eye;
+      [now.yaw, now.pitch] = angles(point, 0.68);
+      Object.assign(now, { roll: 0, smile: 0.6, talk: 0, breath: 0, lid: 0 });
+      look(point);
     }
 
-    form.addEventListener('submit', (e) => { e.preventDefault(); auction(); });
-    form.addEventListener('input', () => { if (above.firstChild) idle(); });
-    idle();
+    return {
+      step,
+      still,
+      greet() {
+        smileUntil = clock + 1.1;
+        blinkAt = min(blinkAt, clock + 0.25);
+      },
+      type() {
+        typingUntil = clock + 1.4;
+        press();
+      },
+    };
   })();
 
-  // ---------------------------------------------------------------- Faregate
-  (function () {
-    const form = $('#pass'), f = form.elements, out = $('#pass-result'), verdict = $('.verdict', out), cut = $('#revoke');
-    const POLICY = { allowedResources: ['wallet.balances', 'wallet.transfers', 'wallet.activity'], maxCostPerQueryUsd: 0.1, dailyLimitUsd: 1, humanApprovalAboveUsd: 0.02, expired: false };
-    const usd = (n) => '$' + (n / 1e6).toFixed(4);
-    const checks = checklist($('.checks', out), ['The gate knows this agent', 'It hasn’t been revoked', 'Its pass hasn’t run out', 'Its owner set limits', 'Those limits still apply', 'The request makes sense', 'This data is on its list', 'Under $0.10 for one question', 'Under $1.00 for the day', 'Small enough to skip a person']);
-    let spent = 900000, status = 'active', run = 0;
-    f.resource.append(...Object.keys(rules.RESOURCES).map((k) => el('option', { value: k, selected: k === 'wallet.activity' }, rules.RESOURCES[k].label)));
+  // ==================================================================== talk
+  /** Click the figure and it says something: with a computer's voice on the first screen, and only in words everywhere else. */
+  const talk = (function () {
+    const LINES = { // the words, what to glance at, and the recording in sounds/
+      top: [
+        ['Hey! I’m Sourav. Come on in.', '', 'hello'],
+        ['I’m a software engineer at Morningstar. Mostly Python, SQL, and a lot of rows.', 'laptop', 'work'],
+        ['Try the lamp on my desk. It really works.', 'lamp', 'lamp'],
+      ],
+      projects: [
+        ['Four projects. In each one, AI explains, and plain code decides.'],
+        ['Point at a block on my screen. I’ll show you what it does.'],
+      ],
+      experience: [
+        ['At work I compare huge tables, and explain why two rows don’t match.', 'laptop'],
+        ['There’s a one-page résumé at the bottom. Download it if you like.'],
+      ],
+      skills: [
+        ['Pick a skill, and I’ll show you where I used it.'],
+        ['Give me a second. Just one more line.'],
+      ],
+      contact: [
+        ['Write to me. I’d like to hear from you.'],
+        ['Type a message. It shows up on my screen.', 'laptop'],
+      ],
+    };
+    const HELLO = 'Say hello'; // the invitation
+    const bubble = $('#says'), heard = $('#heard'), told = {}; // told: how many lines were said in each section
+    let started = false, turn = 0, since = 0, until = 0, timer = 0, rest = 0, look = '', asked = 0;
+    let box = null, fits = ''; // where the bubble is, and for which words and width it was measured
+    let rem = 16, wide = 0;
 
-    const query = () => ({ resource: f.resource.value, lookbackDays: Number(f.days.value) });
-    const ask = () => rules.gate({ agent: { status }, policy: POLICY, query: query(), spentTodayMicros: spent });
-    function price() {
-      const d = Number(f.days.value);
-      const said = d + (d === 1 ? ' day' : ' days'); $('#days-out').textContent = said; f.days.setAttribute('aria-valuetext', said);
-      $('#price-out').textContent = usd(rules.priceQuery(query()));
+    function show(words) {
+      bubble.textContent = words;
+      bubble.classList.toggle('on', !!words);
+      if (!words) box = null;
+      wake();
     }
-    function purse() { $('#spent-out').textContent = '$' + (spent / 1e6).toFixed(spent % 1e4 ? 4 : 2) + ' spent today'; $('#spent-bar').style.width = Math.min(100, spent / 1e4) + '%'; }
-    function idle() { run++; checks.clear(); scene('gate', 0); say(verdict, null, 'Ten checks run in a fixed order. The first one that fails turns the agent away.'); }
+    const busy = () => sound.playing || clock < until;
+    /** After the last word the bubble goes away, unless somebody got to it with the keyboard and may want more. */
+    function endAfter(seconds) {
+      clearTimeout(timer);
+      timer = setTimeout(() => show(document.activeElement === bubble ? 'Go on' : ''), seconds * 1000);
+    }
 
-    function explain(r) {
-      const name = rules.RESOURCES[f.resource.value].label;
-      return {
-        agent_revoked: 'Its owner revoked this agent. Nothing else matters.',
-        resource_not_allowed: name + (/s$/.test(name) ? ' aren’t' : ' isn’t') + ' on this agent’s list.',
-        exceeds_per_query_limit: usd(r.cost) + ' is over the $0.10 limit for one question.',
-        exceeds_daily_limit: 'This would take today’s spending to ' + usd(spent + r.cost) + ', over the $1.00 limit.',
-      }[r.code] || 'The gate stays shut.';
+    async function say([words, glance = '', name = '']) {
+      const mine = ++turn, reading = words.length * 0.062, loud = !!name && sound.open();
+      started = true;
+      since = clock;
+      until = clock + reading;
+      look = glance;
+      sound.stop();
+      show(words);
+      heard.textContent = words;
+      endAfter(reading + 1.6);
+      if (!loud) return;
+      const line = await sound.recording(name).catch(() => null); // no recording: the words are there anyway
+      if (mine !== turn || !line || !sound.open()) return;
+      since = clock;
+      until = 0;
+      endAfter(line.duration + 6); // in case there is no loudspeaker at all
+      sound.play(line, () => endAfter(1.1));
     }
-    function turnAway(r) {
-      say(verdict, ['Refused', 'no'], explain(r), r.code === 'exceeds_daily_limit' ? el('p', { class: 'press' }, button('Start a new day', () => { spent = 0; purse(); idle(); })) : null); scene('gate', -1);
+    function next() {
+      if (!room) return;
+      const { section } = camera, lines = LINES[section], n = told[section] || 0;
+      told[section] = n + 1;
+      figure.greet();
+      say(lines[n % lines.length]);
     }
-    function open(cost, text) { spent += cost; purse(); say(verdict, ['Paid', ''], text); scene('gate', 2); }
 
-    async function send() {
-      const mine = ++run, r = ask(); checks.clear(); say(verdict, null, 'At the gate…'); scene('gate', 0); reveal(out);
-      for (let i = 0; i < 10; i++) {
-        await wait(95); if (mine !== run) return;
-        const last = i === r.check - 1;
-        checks.mark(i, last && !r.allowed ? 'bad' : last && r.approval ? 'ask' : 'ok');
-        if (last) break;
+    /** On the first screen the bubble invites. After the first click, the figure has a word to say in the other sections too. */
+    function follow(dt) {
+      const { section, at } = camera, invite = section === 'top' && !told.top && at < 0.1 && now.reveal > 1.1;
+      if (invite && !bubble.textContent) show(HELLO);
+      if (!invite && bubble.textContent === HELLO) show('');
+      if (sound.playing && at > 0.2) { // the voice stays on the first screen
+        sound.stop();
+        endAfter(0.2);
       }
-      await wait(200); if (mine !== run) return;
-      if (!r.allowed) return turnAway(r);
-      if (!r.approval) return open(r.cost, 'The gate opens. The agent paid ' + usd(r.cost) + ' and has its data.');
-      scene('gate', 1);
-      const settle = (yes) => {
-        if (mine !== run) return; run++;
-        if (!yes) { say(verdict, ['Refused', 'no'], 'A person said no. Nothing was paid.'); return scene('gate', -1); }
-        const again = ask(); // the rules run again: an approval is not a ticket
-        if (!again.allowed) { checks.clear(); for (let i = 0; i < again.check; i++) checks.mark(i, i === again.check - 1 ? 'bad' : 'ok'); if (again.code === 'agent_revoked') { say(verdict, ['Refused', 'no'], 'You approved it, but the agent was revoked while it waited. Revoking wins.'); return scene('gate', -1); } return turnAway(again); }
-        checks.mark(9, 'ok', 'Approved by a person'); open(again.cost, 'Approved. The agent paid ' + usd(again.cost) + ' and has its data.');
-      };
-      say(verdict, ['Waiting', 'wait'], usd(r.cost) + ' is over $0.02, so a person decides. Try revoking the agent first, then approving.', el('p', { class: 'press' }, button('Approve', () => settle(true)), button('Refuse', () => settle(false), 'undo')));
+      if (asked > clock && at < 0.05) {
+        asked = 0;
+        next();
+      }
+      if (!started) return;
+      rest = abs(at - round(at)) < 0.03 && !busy() ? rest + dt : 0;
+      if (rest > 0.7 && section !== 'top' && !told[section] && !/^(INPUT|TEXTAREA)$/.test(document.activeElement.tagName)) next();
     }
 
-    form.addEventListener('submit', (e) => { e.preventDefault(); send(); });
-    form.addEventListener('input', () => { price(); if ($('.stamp', verdict)) idle(); });
-    cut.addEventListener('click', () => {
-      status = status === 'active' ? 'revoked' : 'active'; const off = status === 'revoked';
-      form.classList.toggle('off', off); cut.textContent = off ? 'Restore the agent' : 'Revoke the agent';
-      if (!$('.stamp.wait', verdict)) { idle(); if (off) { say(verdict, null, 'The agent is cut off. Send it anyway and see.'); scene('gate', -1); } }
+    /** The bubble stands beside the mouth where there is room for it, and under the chin where there isn't. */
+    function place() {
+      if (!bubble.textContent) return;
+      const { section, frame, size: [W] } = camera, { free } = frame;
+      if (W !== wide) {
+        wide = W;
+        rem = parseFloat(getComputedStyle(root).fontSize);
+      }
+      const mouth = camera.spot([0, 112, 9]), cheek = 11.5 * mouth.scale + 0.8 * rem, bar = 3.75 * rem;
+      let side = 'none', most = min(20 * rem, free.w - 2 * rem);
+      if (section !== 'projects' && section !== 'skills') { // there the figure is seen from behind
+        const lamp = camera.spot(room.info.lamp.at), end = section === 'top' ? min(W, lamp.x - 9 * lamp.scale) : free.x + free.w;
+        const right = end - mouth.x - cheek - 0.5 * rem, left = section === 'top' && under.matches ? 0 : mouth.x - cheek - 0.75 * rem;
+        const least = bubble.textContent.length < 12 ? 6 * rem : 10.5 * rem;
+        side = right > least ? 'right' : left > least ? 'left' : 'below';
+        most = { right: min(15 * rem, right), left: min(15 * rem, left), below: most }[side];
+      }
+      const key = [bubble.textContent, round(most / 8), side].join();
+      if (key !== fits) {
+        fits = key;
+        bubble.dataset.side = side;
+        bubble.style.maxWidth = most + 'px';
+        box = null;
+      }
+      const w = box ? box.w : bubble.offsetWidth, h = box ? box.h : bubble.offsetHeight;
+      const x = { right: mouth.x + cheek, left: mouth.x - cheek - w, below: clamp(mouth.x - w / 2, rem, W - w - rem), none: free.x + max(rem, W * 0.03) }[side];
+      const y = { right: mouth.y - h * 0.45, left: mouth.y - h * 0.45, below: mouth.y + 8 * mouth.scale + 0.9 * rem, none: bar + 0.9 * rem }[side];
+      box = { x: round(x), y: round(max(bar, y)), w, h };
+      bubble.style.translate = `${box.x}px ${box.y}px`;
+    }
+
+    bubble.textContent = ''; // the invitation comes back once the name is on the wall
+    bubble.addEventListener('click', next);
+    return {
+      next, follow, place,
+      /** How far the mouth is open: as far as the voice is loud. Without sound it moves as if there were a voice. */
+      mouth() {
+        if (sound.playing) return sound.level();
+        return clock < until ? max(0, sin(clock * 19) * 0.45 + sin(clock * 7.3) * 0.3) : 0;
+      },
+      thank() { if (started) say(['Thanks! Talk soon.']); },
+      /** For the jump box: says the next line as soon as the visitor is back on the first screen. */
+      ask() {
+        sound.open(true);
+        asked = clock + 5;
+        wake();
+      },
+      covers: (x, y) => !!box && x > box.x && x < box.x + box.w && y > box.y && y < box.y + box.h,
+      get busy() { return busy(); },
+      get shown() { return !!bubble.textContent; },
+      get glance() { return busy() && clock > since + 0.3 && clock < since + 1.5 ? look : ''; },
+    };
+  })();
+
+  // ================================================================= pointer
+  const pointer = { x: 0, y: 0, at: 0, seen: false };
+  const turn = { want: 0, now: 0, side: 0, lift: 0, rest: 0 }; // how far the visitor has turned the room, in radians
+
+  (function () {
+    const tip = $('#tip'), TAKEN = 'a, button, input, textarea, label, dialog, .words, .intro, .top';
+    let from = null, moved = 0;
+    const free = (e) => room && !(e.target.closest && e.target.closest(TAKEN));
+
+    /** What stands under a point in the window: { lamp }, { face }, { bubble } or { block }. */
+    function under(x, y) {
+      const near = (p, r) => {
+        const s = camera.spot(p);
+        return s.z > 0 && hypot(x - s.x, y - s.y) < max(14, r * s.scale);
+      };
+      const face = near([0, 121, 0], 14);
+      if (talk.covers(x, y)) return { bubble: true };
+      if (camera.section === 'projects') {
+        const k = monitor.meets(room.view.eye, camera.ray(x, y));
+        return k >= 0 ? { block: k } : face ? { face } : {};
+      }
+      if (near(room.info.lamp.at, 9.5) || near([67, 99, 21], 5) || near([59, 75, 24], 8)) return { lamp: true };
+      return face ? { face } : {};
+    }
+
+    function hover(e) {
+      const inside = free(e), what = inside ? under(e.clientX, e.clientY) : {};
+      root.dataset.over = inside ? Object.keys(what)[0] || 'room' : '';
+      monitor.point(what.block ?? -1);
+      tip.classList.toggle('on', !!(what.lamp || (what.face && !talk.shown)));
+      if (what.lamp) tip.textContent = mood.dark ? 'Switch the lamp off' : 'Switch the lamp on';
+      else if (what.face) tip.textContent = 'Talk to me';
+      else return;
+      tip.style.transform = `translate(${clamp(e.clientX + 16, 8, camera.size[0] - 180)}px, ${e.clientY + 20}px)`;
+    }
+
+    addEventListener('pointermove', (e) => {
+      Object.assign(pointer, { x: e.clientX, y: e.clientY, at: clock, seen: true });
+      if (!room) return;
+      wake();
+      if (!from) {
+        if (e.pointerType === 'mouse') hover(e);
+        return;
+      }
+      moved = max(moved, abs(e.clientX - from.x));
+      if (moved < 5) return;
+      turn.want = clamp(from.want - ((e.clientX - from.x) / camera.size[0]) * 1.9, -0.34, 0.34); // further, and the picture looks flat
+      turn.rest = clock + 2.5; // after that the room turns back by itself
+      root.classList.add('turning');
+    }, { passive: true });
+
+    addEventListener('pointerdown', (e) => {
+      if (e.button || !free(e)) return;
+      const what = under(e.clientX, e.clientY);
+      if (what.face || what.bubble) sound.open(); // wake the loudspeaker while the finger is still down
+      from = { x: e.clientX, y: e.clientY, want: turn.want };
+      moved = 0;
     });
-    price(); purse(); idle();
-  })();
 
-  // ---------------------------------------------------------------- experience
-  (function () {
-    const bay = $('.bay'), pick = (n) => { if (n === null) delete bay.dataset.on; else bay.dataset.on = n; scene('role', n === null || n > 1 ? -1 : Number(n)); };
-    for (const role of $$('.role')) { role.addEventListener('pointerenter', () => pick(role.dataset.role)); role.addEventListener('pointerleave', () => pick(null)); }
-    $('#print').addEventListener('click', () => print());
-  })();
-
-  // ---------------------------------------------------------------- contact
-  (function () {
-    // The address is never written whole in the markup, so a scraper finds nothing address-shaped.
-    let address = '';
-    for (const m of $$('.mail')) { address = m.dataset.user + String.fromCharCode(64) + m.dataset.domain; m.textContent = address; if (m.tagName === 'A') m.href = 'mailto:' + address; }
-
-    const form = $('#write'), f = form.elements, note = $('#write-note');
-    const draft = () => { const from = f.from.value.trim(); return { subject: f.about.value + (from ? ', from ' + from : ''), body: f.message.value.trim() + (from ? '\n\n' + from : '') }; };
-    const query = (o) => Object.entries(o).map(([k, v]) => k + '=' + encodeURIComponent(v)).join('&');
-    async function copy(text, done) {
-      try { await navigator.clipboard.writeText(text); } catch (e) {
-        const t = el('textarea', { style: 'position:fixed;opacity:0' }); t.value = text; document.body.append(t); t.select(); const ok = document.execCommand('copy'); t.remove();
-        if (!ok) return done(false);
+    function drop(e) {
+      const tap = from && moved < 5 && e.type === 'pointerup' && hypot(e.clientX - from.x, e.clientY - from.y) < 6 && free(e);
+      root.classList.remove('turning');
+      from = null;
+      if (!tap) return;
+      const what = under(e.clientX, e.clientY);
+      if (what.lamp) mood.turn();
+      if (what.face || what.bubble) {
+        tip.classList.remove('on');
+        talk.next();
       }
-      done(true);
+      if (e.pointerType === 'mouse') return;
+      monitor.point(what.block ?? -1);
+      if (what.block >= 0) setTimeout(() => monitor.point(-1), 5000);
     }
-    form.addEventListener('submit', (e) => { e.preventDefault(); const d = draft(); location.href = 'mailto:' + address + '?' + query({ subject: d.subject, body: d.body }); note.textContent = 'Your email app should be opening with the message ready. If nothing happened, use Gmail or copy the message.'; });
-    const compose = () => { const d = draft(); $('#gmail').href = 'https://mail.google.com/mail/?' + query({ view: 'cm', fs: 1, to: address, su: d.subject, body: d.body }); };
-    form.addEventListener('input', compose); compose();
-    $('#copy-message').addEventListener('click', () => { const d = draft(); copy('To: ' + address + '\nSubject: ' + d.subject + '\n\n' + d.body, (ok) => { note.textContent = ok ? 'Copied, with the address and subject. Paste it anywhere.' : 'Your browser blocked copying. Select the text and copy it by hand.'; }); });
-    const small = $('#copy-address');
-    small.addEventListener('click', () => copy(address, (ok) => { small.textContent = ok ? 'Copied' : 'Couldn’t copy'; setTimeout(() => { small.textContent = 'Copy address'; }, 2200); }));
-
-    const tick = () => { $('#clock').textContent = 'It’s ' + new Intl.DateTimeFormat('en-IN', { hour: 'numeric', minute: '2-digit', hour12: true, timeZone: 'Asia/Kolkata' }).format(new Date()).toLowerCase() + ' there now'; };
-    tick(); setInterval(tick, 20000);
+    addEventListener('pointerup', drop);
+    addEventListener('pointercancel', drop);
+    document.addEventListener('pointerleave', () => {
+      tip.classList.remove('on');
+      monitor.point(-1);
+    });
   })();
+
+  // ==================================================================== loop
+  const pace = { running: false, awake: 0, last: 0, frame: 0, slow: 0, mean: 16, tried: 0, scale: 1, settled: false };
+
+  /** Something happened: draw at full speed for a while. */
+  function wake() {
+    pace.awake = clock + 9;
+    if (!room || pace.running || document.hidden) return;
+    pace.running = true;
+    pace.last = 0;
+    requestAnimationFrame(tick);
+  }
+
+  function resize() {
+    const [W, H] = camera.size, dense = min(devicePixelRatio || 1, 2);
+    const k = min(1, sqrt(2.3e6 / (W * H * dense * dense))) * dense * pace.scale, w = round(W * k), h = round(H * k);
+    if (canvas.width === w && canvas.height === h) return;
+    canvas.width = w;
+    canvas.height = h;
+  }
+
+  /** On a slow graphics chip: fewer pixels rather than fewer frames. If that doesn't help, it wasn't the pixels. */
+  function keepUp(gap) {
+    if (pace.settled) return;
+    pace.slow = gap > 21 ? pace.slow + 1 : max(0, pace.slow - 0.6);
+    pace.mean = mix(pace.mean, gap, 0.06);
+    if (pace.slow < 40) return;
+    pace.slow = 0;
+    if (pace.tried && pace.mean > pace.tried * 0.92) {
+      pace.scale /= 0.84;
+      pace.settled = true;
+    } else if (pace.scale > 0.6) {
+      pace.tried = pace.mean;
+      pace.scale *= 0.84;
+    } else pace.settled = true;
+    resize();
+  }
+
+  /** The clock on the left wall shows the real time in Navi Mumbai, and its second hand ticks. */
+  function setHands() {
+    const s = (Date.now() / 1000 + 19800) % 43200, beat = floor(s) - 1 + ramp(0, 0.14, s % 1);
+    now.hour = (s / 43200) * 2 * PI;
+    now.minute = ((s % 3600) / 3600) * 2 * PI;
+    now.second = ((beat % 60) / 60) * 2 * PI;
+  }
+
+  function tick(time) {
+    if (!room || document.hidden) {
+      pace.running = false;
+      return;
+    }
+    const gap = pace.last ? time - pace.last : 16, idle = clock > pace.awake;
+    if (idle && gap < 30 && pace.last) { // half the frames once nobody touches anything
+      requestAnimationFrame(tick);
+      return;
+    }
+    if (pace.last && !idle) keepUp(gap);
+    const dt = min(0.05, gap / 1000), before = now.night;
+    pace.last = time;
+    pace.frame++;
+    clock += dt;
+    now.time = clock;
+    now.night = mood.step(dt);
+    now.reveal = calm.matches ? 1.15 : min(1.15, now.reveal + dt / 1.15); // the name is being painted
+    setHands();
+
+    const [W, , high] = camera.size, follow = pointer.seen && !calm.matches, ease = (rate) => 1 - exp(-dt * rate);
+    if (clock > turn.rest) turn.want *= exp(-dt * 1.6);
+    turn.now = mix(turn.now, turn.want, ease(9));
+    turn.side = mix(turn.side, follow ? (pointer.x / W - 0.5) * 0.09 : 0, ease(4));
+    turn.lift = mix(turn.lift, follow ? (pointer.y / high - 0.5) * 0.04 : 0, ease(4));
+    camera.set(turn.now + turn.side, turn.lift);
+    if (!room.cam) room.draw(); // the first frame: from now on there is a camera to ask
+
+    talk.follow(dt);
+    talk.place();
+    if (calm.matches) figure.still();
+    else figure.step(dt);
+    const typing = laptop.step(dt);
+    monitor.step(dt, camera.section === 'projects' || camera.section === 'top');
+    room.draw(pace.frame % 2 === 0 || before !== now.night || pace.frame < 4); // shadows: every other frame is enough
+    if (calm.matches && !typing && before === now.night) {
+      pace.running = false;
+      return;
+    }
+    requestAnimationFrame(tick);
+  }
+
+  // ================================================================ projects
+  const projects = (function () { // each one is on the monitor for the same time; pointing at one keeps it there
+    const list = $$('.projects > li');
+    let held = false;
+    function show(i) {
+      monitor.show(i);
+      list.forEach((li, k) => li.classList.toggle('on', k === i));
+      wake();
+    }
+    list.forEach((li, i) => {
+      for (const type of ['pointerenter', 'focusin']) li.addEventListener(type, () => { held = true; show(i); });
+      for (const type of ['pointerleave', 'focusout']) li.addEventListener(type, () => { held = false; });
+    });
+    monitor.onEnd(() => {
+      if (!held && camera.section === 'projects') show((monitor.shown + 1) % list.length);
+    });
+    show(0);
+    return { show, list };
+  })();
+
+  // ================================================================== skills
+  (function () { // pick one, read where it was used
+    const out = $('#used');
+    const listed = (names) => (names.length < 2 ? names[0] : names.slice(0, -1).join(', ') + ' and ' + names[names.length - 1]);
+    let picked = null;
+    for (const li of $$('.skills li')) {
+      const name = li.textContent, places = li.dataset.in.split(', ');
+      const button = el('button', { type: 'button', 'aria-pressed': 'false' }, name);
+      const pick = () => {
+        if (picked === button) return;
+        if (picked) picked.setAttribute('aria-pressed', 'false');
+        picked = button;
+        button.setAttribute('aria-pressed', 'true');
+        out.replaceChildren(el('b', {}, name), ': ' + listed(places).replace('My internships', 'my internships') + '.');
+        laptop.say(name + '\n\n' + places.join('\n'), true);
+        wake();
+      };
+      button.addEventListener('click', pick);
+      button.addEventListener('pointerenter', (e) => { if (e.pointerType === 'mouse') pick(); });
+      li.replaceChildren(button);
+    }
+  })();
+
+  // ================================================================= contact
+  const contact = (function () {
+    let address = '';
+    for (const node of $$('.mail')) { // never whole in the page's source, so a scraper finds nothing
+      address = node.dataset.user + String.fromCharCode(64) + node.dataset.domain;
+      node.textContent = address;
+      if (node.tagName === 'A') node.href = 'mailto:' + address;
+    }
+    const form = $('#write'), fields = form.elements, note = $('#write-note'), small = $('#copy-address');
+    const query = (values) => Object.entries(values).map(([k, v]) => k + '=' + encodeURIComponent(v)).join('&');
+
+    function draft() {
+      const from = fields.from.value.trim();
+      return {
+        subject: fields.about.value + (from ? ', from ' + from : ''),
+        body: fields.message.value.trim() + (from ? '\n\n' + from : ''),
+      };
+    }
+    async function copy(text) {
+      try {
+        await navigator.clipboard.writeText(text);
+        return true;
+      } catch (e) {
+        const area = el('textarea', { style: 'position:fixed;opacity:0' });
+        area.value = text;
+        document.body.append(area);
+        area.select();
+        const ok = document.execCommand('copy');
+        area.remove();
+        return ok;
+      }
+    }
+    function compose() {
+      const { subject, body } = draft();
+      $('#gmail').href = 'https://mail.google.com/mail/?' + query({ view: 'cm', fs: 1, to: address, su: subject, body });
+    }
+    function mirror() { // what a visitor writes is on the laptop, and in the glasses
+      const { subject, body } = draft();
+      laptop.say(subject + '\n\n' + body);
+      wake();
+    }
+
+    form.addEventListener('focusin', mirror);
+    form.addEventListener('input', () => {
+      compose();
+      mirror();
+      figure.type();
+    });
+    form.addEventListener('submit', (e) => {
+      e.preventDefault();
+      location.href = 'mailto:' + address + '?' + query(draft());
+      note.textContent = 'Your email app should be opening with the message ready. If nothing happened, use Gmail or copy the message.';
+      figure.greet();
+      talk.thank();
+    });
+    $('#copy-message').addEventListener('click', async () => {
+      const { subject, body } = draft(), ok = await copy(`To: ${address}\nSubject: ${subject}\n\n${body}`);
+      note.textContent = ok ? 'Copied, with the address and subject. Paste it anywhere.' : 'Your browser blocked copying. Select the text and copy it by hand.';
+    });
+    async function copyAddress() {
+      small.textContent = (await copy(address)) ? 'Copied' : 'Couldn’t copy';
+      setTimeout(() => { small.textContent = 'Copy address'; }, 2200);
+    }
+    small.addEventListener('click', copyAddress);
+    for (const a of $$('[data-ask]')) { // "Ask for a demo": the message is ready when the visitor gets there
+      a.addEventListener('click', () => {
+        if (!fields.message.value.trim()) fields.message.value = `Hi Sourav, could you show me ${a.dataset.ask}?`;
+        fields.about.value = 'Hello from your portfolio';
+        compose();
+      });
+    }
+
+    const time = new Intl.DateTimeFormat('en-IN', { hour: 'numeric', minute: '2-digit', hour12: true, timeZone: 'Asia/Kolkata' });
+    const tell = () => { $('#clock').textContent = `It’s ${time.format(new Date()).toLowerCase().replace(/\s/, '\u00a0')} here in Navi\u00a0Mumbai.`; };
+    tell();
+    setInterval(tell, 20000);
+    compose();
+    return { copyAddress };
+  })();
+
+  const pause = (function () {
+    const button = $('#pause');
+    return function () {
+      calm.paused = !calm.paused;
+      button.textContent = calm.paused ? 'Start the motion again' : 'Pause the motion';
+      wake();
+    };
+  })();
+  $('#pause').addEventListener('click', pause);
+
+  // ================================================================ jump box
+  (function () {
+    const go = (id) => () => $(id).scrollIntoView();
+    const visit = (url) => () => window.open(url, '_blank', 'noopener');
+    const open = (li, i) => () => {
+      if (beside.matches) go('#projects')();
+      else li.scrollIntoView();
+      projects.show(i);
+      $('a', li).focus({ preventScroll: true });
+    };
+    const PLACES = [
+      ['Projects', 'Section', go('#projects')],
+      ['Experience', 'Section', go('#experience')],
+      ['Skills', 'Section', go('#skills')],
+      ['Write to me', 'Section', go('#contact')],
+      ...projects.list.map((li, i) => [$('h3', li).textContent, 'Project', open(li, i)]),
+      ['Copy my email address', 'Contact', () => { go('#contact')(); contact.copyAddress(); }],
+      ['Switch the lamp on or off', 'The room', () => mood.turn()],
+      ['Hear me say something', 'The room', () => { go('#top')(); talk.ask(); }],
+      ['Turn the sound on or off', 'The room', () => sound.turn()],
+      ['Pause or start the motion', 'The room', pause],
+      ['Download my résumé', 'One page, PDF', () => $('a[download]').click()],
+      ['GitHub', 'Opens a new tab', visit('https://github.com/souravmalviya')],
+      ['LinkedIn', 'Opens a new tab', visit('https://www.linkedin.com/in/souravmalviya')],
+    ];
+    let box, input, list, rows = [], at = 0;
+
+    function mark() {
+      input.setAttribute('aria-activedescendant', rows.length ? 'place-' + at : '');
+      if (!rows.length) return;
+      Array.from(list.children).forEach((li, i) => li.setAttribute('aria-selected', String(i === at)));
+      list.children[at].scrollIntoView({ block: 'nearest', behavior: 'instant' });
+    }
+    function pick(i) {
+      if (!rows[i]) return;
+      box.close();
+      rows[i][2]();
+    }
+    function row([name, group], i) {
+      const point = () => { if (at !== i) { at = i; mark(); } };
+      return el('li', { role: 'option', id: 'place-' + i, onclick: () => pick(i), onpointermove: point }, name, el('span', {}, group));
+    }
+    const plain = (text) => text.toLowerCase().normalize('NFD').replace(/\p{M}/gu, ''); // "resume" finds "résumé"
+    function draw() {
+      const words = plain(input.value).trim().split(/\s+/);
+      rows = PLACES.filter((p) => words.every((w) => plain(p[0] + ' ' + p[1]).includes(w)));
+      at = clamp(at, 0, max(0, rows.length - 1));
+      list.replaceChildren(...rows.map(row));
+      if (!rows.length) list.append(el('li', { class: 'none', role: 'option', 'aria-disabled': 'true' }, 'Nothing by that name. Try “projects” or “contact”.'));
+      mark();
+    }
+    function build() {
+      input = el('input', {
+        role: 'combobox', 'aria-label': 'Jump to', 'aria-expanded': 'true', 'aria-controls': 'places', 'aria-autocomplete': 'list',
+        placeholder: 'A section, a project, the lamp…', autocomplete: 'off', spellcheck: 'false',
+      });
+      list = el('ul', { id: 'places', role: 'listbox', 'aria-label': 'Places' });
+      box = el('dialog', { class: 'palette', 'aria-label': 'Jump to', onclick: (e) => { if (e.target === box) box.close(); } }, input, list);
+      input.addEventListener('input', () => {
+        at = 0;
+        draw();
+      });
+      input.addEventListener('keydown', (e) => {
+        const step = { ArrowDown: 1, ArrowUp: -1 }[e.key];
+        if (e.key === 'Enter') { e.preventDefault(); pick(at); }
+        if (!step || !rows.length) return;
+        e.preventDefault();
+        at = (at + step + rows.length) % rows.length;
+        mark();
+      });
+      document.body.append(box);
+    }
+    function show() {
+      if (!box) build();
+      if (box.open) return box.close();
+      input.value = '';
+      at = 0;
+      box.showModal();
+      draw();
+      input.focus();
+    }
+    $('#jump').addEventListener('click', show);
+    if (/Mac|iPhone|iPad/.test(navigator.platform)) $('#jump kbd').textContent = '⌘ K';
+    addEventListener('keydown', (e) => {
+      if (!(e.ctrlKey || e.metaKey) || e.shiftKey || e.altKey || e.key.toLowerCase() !== 'k') return;
+      e.preventDefault();
+      show();
+    });
+  })();
+
+  // =================================================================== start
+  function layout() {
+    if (!camera.measure()) return;
+    camera.note();
+    poster.layout();
+    if (!room) return;
+    resize();
+    poster.paint();
+    wake();
+  }
+
+  const fonts = Promise.all([
+    document.fonts.load('1000 100px Recursive', 'Sourav Malviya'),
+    document.fonts.load('700 40px "Mona Sans"'),
+    document.fonts.load('500 40px "Recursive Mono"'),
+  ]).catch(() => 0); // then a system font does the painting
+
+  /** The figure from the front, and its head from the other sides. */
+  async function picture(path) {
+    const image = new Image();
+    image.src = window.FILES ? 'data:image/webp;base64,' + window.FILES[path] : path;
+    await image.decode();
+    return image;
+  }
+
+  async function start() {
+    const small = min(screen.width, screen.height) < 620;
+    const [packed, figure, turned] = await Promise.all([read('room.bin'), picture('figure.webp'), picture('turned.webp')]);
+    const opened = await window.Room.open(canvas, packed, { figure, turned, map: small ? 1536 : 2048 });
+    await fonts;
+    room = opened;
+    now = room.now;
+    now.reveal = calm.matches || scrollY > innerHeight * 0.5 ? 1.15 : -0.12;
+    now.night = mood.level;
+    laptop.redraw();
+    monitor.redraw();
+    poster.forget();
+    root.classList.remove('flat');
+    root.classList.add('live');
+    layout();
+  }
+  function giveUp(reason) { // no WebGL, or an old browser: a picture of the room instead
+    console.warn('The room could not be drawn, so the page shows a picture instead.', reason);
+    room = null;
+    root.classList.remove('live');
+    root.classList.add('flat');
+    layout();
+  }
+
+  fonts.then(() => { // small screens and flat pages show each project's plan in the list itself
+    projects.list.forEach((li, i) => $('.when', li).after(monitor.picture(i)));
+    layout();
+  });
+  addEventListener('scroll', () => { camera.note(); wake(); }, { passive: true });
+  addEventListener('resize', layout);
+  document.addEventListener('visibilitychange', wake);
+  calm.system.addEventListener('change', wake);
+  new ResizeObserver(layout).observe(document.body);
+  canvas.addEventListener('webglcontextlost', (e) => {
+    e.preventDefault(); // so that it may come back
+    room = null;
+    root.classList.remove('live');
+    setTimeout(() => { if (!room) giveUp('The graphics chip is gone.'); }, 3000);
+  });
+  canvas.addEventListener('webglcontextrestored', () => start().catch(giveUp));
+  layout();
+  start().catch(giveUp);
 })();

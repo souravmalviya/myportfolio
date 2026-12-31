@@ -1,0 +1,145 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Sourav Malviya, Software Engineer: résumé</title>
+<meta name="author" content="Sourav Malviya">
+<style>
+/* One A4 page in the type and colours of the site. It becomes ../Sourav-Malviya-Resume.pdf: see the README. */
+@font-face { font-family: "Mona Sans"; src: url(../fonts/mona-sans.woff2) format("woff2"); font-weight: 200 900; }
+@font-face { font-family: Recursive; src: url(../fonts/recursive-name.woff2) format("woff2"); font-weight: 1000; } /* only the letters of the name */
+@page { size: A4; margin: 0; }
+:root { --wall: #eba832; --ink: #2e0714; --paint: #6b1328; --side: 12.5mm; --label: 24mm; }
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html { background: #fff; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+body { width: 210mm; height: 297mm; overflow: hidden; color: var(--ink); font: 450 8.6pt/1.42 "Mona Sans", "Segoe UI", sans-serif; font-variant-ligatures: none; display: flex; flex-direction: column; }
+ul { list-style: none; }
+a { color: inherit; text-decoration: none; }
+header { background: var(--wall); padding: 8mm var(--side) 6.5mm; display: grid; grid-template-columns: 1fr auto; align-items: end; gap: 0 8mm; }
+h1 { font-family: Recursive, sans-serif; font-size: 34pt; font-weight: 1000; letter-spacing: -.025em; line-height: .95; color: var(--paint); }
+.what { margin-top: 2.2mm; font-size: 10.5pt; font-weight: 600; line-height: 1.3; }
+.reach { line-height: 1.5; font-weight: 550; text-align: right; }
+main { flex: 1; padding: 5mm var(--side) 7mm; display: flex; flex-direction: column; justify-content: space-between; }
+section { display: grid; grid-template-columns: var(--label) 1fr; gap: 0 3mm; }
+h2 { font-size: 10.5pt; font-weight: 700; letter-spacing: -.01em; line-height: 1.25; color: var(--paint); }
+.about { font-size: 9.2pt; line-height: 1.42; }
+.entry + .entry { margin-top: 2.1mm; }
+.head { display: flex; justify-content: space-between; align-items: baseline; gap: 6mm; }
+h3 { font-size: 9.8pt; font-weight: 700; letter-spacing: -.005em; line-height: 1.32; }
+h3 span { font-weight: 550; font-size: 8.6pt; letter-spacing: 0; margin-left: .6mm; }
+.when { white-space: nowrap; font-weight: 550; }
+.entry li { padding-left: 3.4mm; text-indent: -3.4mm; }
+.entry li + li { margin-top: .35mm; }
+.entry li::before { content: ""; display: inline-block; width: 1.7mm; height: .45mm; margin-right: 1.7mm; vertical-align: .27em; background: var(--paint); } /* not positioned: programs that read résumés need the lines in order */
+.projects .entry + .entry { margin-top: 1.5mm; }
+.links { white-space: nowrap; font-weight: 550; }
+.links a { text-decoration: underline; text-decoration-color: var(--wall); text-decoration-thickness: .35mm; text-underline-offset: .22em; }
+dl > div { display: grid; grid-template-columns: 21.5mm 1fr; gap: 0 2mm; }
+dd + dd { grid-column: 2; }
+dl > div + div { margin-top: .3mm; }
+dt { font-weight: 600; }
+</style>
+</head>
+<body>
+
+<header>
+  <div>
+    <h1>Sourav Malviya</h1>
+    <p class="what">Software Engineer<br>Backend, data platforms, distributed systems and AI</p>
+  </div>
+  <ul class="reach">
+    <li>Navi Mumbai, India</li>
+    <li><a href="mailto:souravmalviya08@gmail.com">souravmalviya08@gmail.com</a></li>
+    <li><a href="https://www.linkedin.com/in/souravmalviya">linkedin.com/in/souravmalviya</a></li>
+    <li><a href="https://github.com/souravmalviya">github.com/souravmalviya</a></li>
+    <li><a href="https://myportfolio-delta-pearl-92.vercel.app/">myportfolio-delta-pearl-92.vercel.app</a></li>
+  </ul>
+</header>
+
+<main>
+<section>
+  <h2>Summary</h2>
+  <p class="about">Software engineer with 2.5+ years of building scalable backend systems, cloud data platforms and event-driven applications. Production work in Python, TypeScript and Java on AWS, Terraform, Apache Kafka and PostgreSQL with hundreds of millions of rows, along with full-stack interfaces and systems built on large language models.</p>
+</section>
+
+<section>
+  <h2>Experience</h2>
+  <div>
+    <div class="entry">
+      <div class="head"><h3>Morningstar <span>Software Engineer, Indexes Technology, Navi Mumbai</span></h3><p class="when">Oct 2026 – present</p></div>
+      <ul>
+        <li>Enhanced the Python and SQL framework that reconciles index data across hundreds of millions of PostgreSQL rows, with faster large-table queries and variance rules that explain most mismatches.</li>
+        <li>Extended the AWS data quality infrastructure (ECS, Lambda, EventBridge) to staging with Terraform, Docker and CI/CD, and made its reports reliable by fixing IAM and trigger defects.</li>
+        <li>Built six analyst screens in Vue.js for a financial data platform, on FastAPI REST APIs and AWS Step Functions, plus a full-stack calendar validation and approval workflow with an audit trail.</li>
+        <li>Wrote a Python ETL command-line tool with parallel PostgreSQL COPY and checkpoint recovery, validated on a full release with a 100% row-count match in every table.</li>
+      </ul>
+    </div>
+    <div class="entry">
+      <div class="head"><h3>Onclusive <span>Analyst, then Software Engineer, Media Insights, Navi Mumbai</span></h3><p class="when">May 2024 – Oct 2026</p></div>
+      <ul>
+        <li>Owned the vendor content pipeline end to end, from API integration to Kafka events, on serverless AWS Lambda, S3 and Amplify workflows: 30+ vendor sources and 200,000+ events a day.</li>
+        <li>Moved ingestion from FTP to SFTP and Lambdas from code to Docker images with zero production downtime, adding structured logging, retries with backoff and dead-letter handling.</li>
+        <li>Cut search time in internal documentation by 50% with a RAG pipeline that answers questions for the engineering and analytics teams.</li>
+      </ul>
+    </div>
+    <div class="entry">
+      <div class="head"><h3>Tvelp.com <span>Software Engineer Intern, remote</span></h3><p class="when">Sep 2023 – May 2024</p></div>
+      <ul>
+        <li>Built marketplace features with Java, Spring Boot, Next.js and React, delivered 10+ production REST APIs, and integrated a Drools rule engine for eligibility, order validation and rewards.</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<section class="projects">
+  <h2>Projects</h2>
+  <div>
+    <div class="entry">
+      <div class="head"><h3>StockScreener <span>Python, FastAPI, PostgreSQL, Next.js</span></h3><p class="when">Dec 2026</p></div>
+      <p>Rates Indian stocks for swing trading. Every price keeps its source and time, fixed rules score each stock, AI explains the score, and old ratings are checked against what came next. <span class="links">Demo on request</span></p>
+    </div>
+    <div class="entry">
+      <div class="head"><h3>Bilty <span>TypeScript, Next.js, Express, Hedera, ENS</span></h3><p class="when">Dec 2026</p></div>
+      <p>AI agents that book trucks. Carrier agents send signed bids, fixed rules pick the winner, and an escrow pays 30% at pickup and the rest once the receiver signs. <span class="links"><a href="https://bilty-freight.vercel.app">Live site</a>, <a href="https://github.com/souravmalviya/bilty">code</a></span></p>
+    </div>
+    <div class="entry">
+      <div class="head"><h3>Faregate <span>TypeScript, Next.js, Express, x402, Hedera</span></h3><p class="when">Sep 2026</p></div>
+      <p>A payment gate for AI agents that buy data. It checks price, scope and limits, asks the owner when the price is high, pays through x402, and checks the AI summary against the data. <span class="links"><a href="https://web3-faregate-web.vercel.app">Live site</a>, <a href="https://github.com/souravmalviya/web3Faregate">code</a></span></p>
+    </div>
+    <div class="entry">
+      <div class="head"><h3>Verity <span>Next.js, Express, PostgreSQL, Prisma, Redis, BullMQ, Docker</span></h3><p class="when">Jul 2026 – present</p></div>
+      <p>Accounts payable automation. AI only reads the invoice, and rule engines drive every approval and payment, so the audit trail is reproducible. Each stage runs on idempotent workers. <span class="links"><a href="https://verity-ap-ar.vercel.app">Live site</a>, <a href="https://github.com/souravmalviya/FinAP-AR">code</a></span></p>
+    </div>
+  </div>
+</section>
+
+<section>
+  <h2>Skills</h2>
+  <dl>
+    <div><dt>Languages</dt><dd>Python, TypeScript, JavaScript, Java, SQL</dd></div>
+    <div><dt>Back end, web</dt><dd>Node.js, Express.js, FastAPI, Spring Boot, REST APIs, microservices, Vue.js, React, Next.js</dd></div>
+    <div><dt>Cloud</dt><dd>AWS (Lambda, ECS, S3, EC2, Step Functions, EventBridge)</dd></div>
+    <div><dt>DevOps</dt><dd>Terraform, Docker, GitHub Actions, CI/CD</dd></div>
+    <div><dt>Data</dt><dd>PostgreSQL, Apache Kafka, Prisma, Redis, BullMQ, Flyway, ETL pipelines, vector search</dd></div>
+    <div><dt>AI</dt><dd>LLM integration (OpenRouter, Gemini), RAG pipelines, AI agents</dd></div>
+    <div><dt>Testing</dt><dd>pytest, Vitest, Playwright</dd></div>
+  </dl>
+</section>
+
+<section>
+  <h2>Awards</h2>
+  <dl>
+    <div><dt>At work</dt><dd>Go-Getter Award and Master of Craft Award, Onclusive India (2025)</dd></div>
+    <div><dt>Competitions</dt><dd>1st place, Inter-College Fintech Hackathon (170+ participants)</dd><dd>2nd place, SRIJAN 2023 National Project Competition</dd></div>
+    <div><dt>Certificates</dt><dd>Microsoft Azure Fundamentals (AZ-900), Power Platform Fundamentals (PL-900)</dd></div>
+  </dl>
+</section>
+
+<section>
+  <h2>Education</h2>
+  <div class="head"><h3>B.Tech, Computer Engineering <span>Ramrao Adik Institute of Technology (RAIT)</span></h3><p class="when">Aug 2020 – Jun 2024</p></div>
+</section>
+</main>
+
+</body>
+</html>
