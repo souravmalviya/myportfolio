@@ -45,7 +45,7 @@
 *, ::before, ::after { box-sizing: border-box; }
 html { font-size: clamp(100%, calc(.568rem + .45vw), 138%); -webkit-text-size-adjust: 100%; text-size-adjust: 100%; background: var(--wall); scroll-padding-top: var(--bar); scrollbar-color: var(--paint) var(--wall); } /* larger on a big monitor */
 ::selection { background: var(--paint); color: var(--on-paint); }
-body { margin: 0; color: var(--ink); font: 450 1rem/1.55 "Mona Sans", "Segoe UI", system-ui, sans-serif; font-variant-ligatures: no-common-ligatures; -webkit-font-smoothing: antialiased; overflow-x: clip; }
+body { margin: 0; color: var(--ink); font: 450 1rem/1.55 "Mona Sans", "Segoe UI", system-ui, sans-serif; font-variant-ligatures: no-common-ligatures; -webkit-font-smoothing: antialiased; overflow-x: hidden; overflow-x: clip; }
 h1, h2, h3, p, ul, dl, dd, fieldset { margin: 0; padding: 0; }
 p, li, dd { text-wrap: pretty; }
 ul { list-style: none; }
@@ -64,14 +64,14 @@ html:not(.js) .needs-js { display: none !important; }
 .skip:focus { top: .6rem; }
 
 /* ------------------------------------------------ the room, behind the page */
-.room { position: fixed; inset: 0; height: calc(100vh + 1px); height: calc(100lvh + 1px); z-index: -1; background: var(--wall); }
+.room { position: fixed; top: 0; right: 0; left: 0; height: calc(100vh + 1px); height: calc(100lvh + 1px); z-index: -1; background: var(--wall); }
 .room canvas { display: block; width: 100%; height: 100%; opacity: 0; transition: opacity .5s; }
 .live .room canvas { opacity: 1; }
-.veil { position: absolute; inset: 0; opacity: 0; --veil: var(--wall); transition: opacity .35s, --veil .45s; }
+.veil { position: absolute; top: 0; right: 0; bottom: 0; left: 0; opacity: 0; --veil: var(--wall); transition: opacity .35s, --veil .45s; }
 
 /* ------------------------------------------------------------------ header */
-.top { position: fixed; inset: 0 0 auto; z-index: 20; height: var(--bar); display: flex; align-items: center; justify-content: flex-end; --gap: clamp(1rem, 2vw, 2rem); gap: var(--gap); padding: 0 var(--pad); font-size: .9375rem; font-weight: 550; }
-.top::before { content: ""; position: absolute; inset: 0; z-index: -1; background: var(--wall); opacity: 0; transition: opacity .25s; }
+.top { position: fixed; top: 0; right: 0; left: 0; z-index: 20; height: var(--bar); display: flex; align-items: center; justify-content: flex-end; --gap: clamp(1rem, 2vw, 2rem); gap: var(--gap); padding: 0 var(--pad); font-size: .9375rem; font-weight: 550; }
+.top::before { content: ""; position: absolute; top: 0; right: 0; bottom: 0; left: 0; z-index: -1; background: var(--wall); opacity: 0; transition: opacity .25s; }
 .away .top::before { opacity: 1; }
 .top a { text-decoration: none; padding: .625rem 0; }
 .top a:hover, .top a[aria-current] { text-decoration: underline; text-decoration-thickness: .16em; text-underline-offset: .35em; }
@@ -87,7 +87,10 @@ html:not(.js) .needs-js { display: none !important; }
 .tool[aria-pressed="true"] .cross { opacity: 0; }
 html:not(.live) .sound, html:not([data-at="top"]) .sound { visibility: hidden; } .flat .sound { display: none; } /* only the first screen has sound */
 .tool[aria-pressed="true"] .shade { fill: currentColor; }
-.jump { padding: 0 .75rem; white-space: nowrap; }
+.jump, .play { padding: 0 .75rem; white-space: nowrap; }
+html:not([data-at="top"]) .play, .flat .play { display: none; } /* for the first look; later there is "Pause the motion" */
+html.all .play .start, html:not(.all) .play .stop { display: none; }
+@media (max-width: 22em) { .play { font-size: 0; gap: 0; padding: 0; } } /* only its symbol; the words are still there for a screen reader */
 .tool.burger { display: none; } /* phones only, see "small screens" */
 .burger path { transition: transform .2s, opacity .1s; }
 .burger path:first-child { transform-origin: 12px 7px; } .burger path:last-child { transform-origin: 12px 17px; }
@@ -122,11 +125,11 @@ html:not(.live) .sound, html:not([data-at="top"]) .sound { visibility: hidden; }
 .js:not(.flat) .part { scroll-margin-top: calc(-1 * var(--bar)); } /* it leaves room for the header itself */
 .live .hero, .live .part { touch-action: pan-y pinch-zoom; }
 .live[data-over="room"] { cursor: grab; } .live[data-over="lamp"], .live[data-over="face"], .live[data-over="bubble"], .live[data-over="block"] { cursor: pointer; } .turning, .turning * { cursor: grabbing !important; user-select: none; }
-@media (prefers-reduced-motion: no-preference) { html { scroll-behavior: smooth; } }
+@media (prefers-reduced-motion: no-preference) { html { scroll-behavior: smooth; } } html.all { scroll-behavior: smooth; }
 .window { height: 60vh; height: 60svh; } /* where the room shows through on narrow screens */
 .hero { display: flex; flex-direction: column; min-height: 100vh; min-height: 100svh; }
 .hero .window { flex: 1 0 auto; }
-.intro, .words { position: relative; background: var(--wall); padding: 2rem max(1.25rem, var(--pad)) 3rem; }
+.intro, .words { position: relative; background: var(--wall); padding: 2rem 1.25rem 3rem; padding: 2rem max(1.25rem, var(--pad)) 3rem; }
 .intro > * + *, .words > * + * { margin-top: 1rem; }
 .intro p, .words > p { max-width: 36rem; }
 h1 { font-family: Recursive, "Segoe UI", sans-serif; font-size: clamp(3rem, 15vw, 6rem); font-weight: 1000; letter-spacing: -.035em; line-height: .9; color: var(--paint); }
@@ -184,7 +187,7 @@ h3 { font-size: 1.125rem; font-weight: 700; letter-spacing: -.01em; line-height:
 .projects > li > .when { grid-column: 2; grid-row: 1; justify-self: end; color: var(--soft); font-size: .9375em; }
 .projects > li > .made { grid-column: 1; color: var(--soft); font-size: .9375em; }
 .projects > li > .links { grid-column: 2; justify-self: end; display: flex; gap: .5rem 1.25rem; font-weight: 600; }
-.projects .links a { position: relative; } .projects .links a::after { content: ""; position: absolute; inset: -.65rem -.5rem; } /* easier to hit */
+.projects .links a { position: relative; } .projects .links a::after { content: ""; position: absolute; top: -.65rem; right: -.5rem; bottom: -.65rem; left: -.5rem; } /* easier to hit */
 .words > .lead + .projects { margin-top: .75rem; }
 .plan { display: block; width: 100%; height: auto; margin: .5rem 0; border-radius: var(--R); }
 .flow { font-size: .9375rem; }
@@ -210,7 +213,7 @@ html:not(.js) .flow { margin: .3rem 0 0; padding-left: 1.2rem; }
 .path li:nth-child(5) { --x: calc(var(--gap) / -2); --y: 50%; --turn: 0deg; grid-row: 2; }
 .path li:nth-child(n + 5) { --plain: transparent; box-shadow: inset 0 0 0 1.5px var(--edge); }
 .path b { display: block; color: var(--ink); font-size: 1rem; font-weight: 650; }
-.path li::before, .path li::after { left: var(--x); top: var(--y); translate: -50% -50%; rotate: var(--turn); }
+.path li::before, .path li::after { left: var(--x); top: var(--y); transform: translate(-50%, -50%) rotate(var(--turn)); }
 .path li::before { width: var(--gap); height: .75rem; border-radius: 0; background: var(--ink); opacity: .55; clip-path: polygon(3px calc(50% - 1px), calc(100% - 9px) calc(50% - 1px), calc(100% - 9px) 0, calc(100% - 3px) 50%, calc(100% - 9px) 100%, calc(100% - 9px) calc(50% + 1px), 3px calc(50% + 1px)); }
 .path li::after { content: ""; position: absolute; width: .5rem; height: .5rem; border-radius: 2px; background: var(--paint); opacity: 0; }
 .path li:first-child::before, .path li:first-child::after { content: none; }
@@ -222,8 +225,8 @@ html:not(.js) .flow { margin: .3rem 0 0; padding-left: 1.2rem; }
 }
 .live[data-at="experience"]:not(.calm) .path li { animation: reached 6s var(--at, 0s) infinite; }
 .live[data-at="experience"]:not(.calm) .path li::after { animation: travel 6s var(--at, 0s) infinite; }
-.path li:first-child { --at: -.7s; } .path li:is(:nth-child(3), :nth-child(5)) { --at: 1s; } .path li:is(:nth-child(4), :nth-child(6)) { --at: 2s; } .path li:nth-child(7) { --at: 3s; }
-@keyframes travel { 0% { opacity: 0; transform: translateX(calc(var(--gap) * -.45)); } 2%, 11% { opacity: 1; } 13%, 100% { opacity: 0; transform: translateX(calc(var(--gap) * .45)); } }
+.path li:first-child { --at: -.7s; } .path li:nth-child(3), .path li:nth-child(5) { --at: 1s; } .path li:nth-child(4), .path li:nth-child(6) { --at: 2s; } .path li:nth-child(7) { --at: 3s; }
+@keyframes travel { 0% { opacity: 0; transform: translate(-50%, -50%) rotate(var(--turn)) translateX(calc(var(--gap) * -.45)); } 2%, 11% { opacity: 1; } 13%, 100% { opacity: 0; transform: translate(-50%, -50%) rotate(var(--turn)) translateX(calc(var(--gap) * .45)); } }
 @keyframes reached { 0%, 11%, 34%, 100% { background-color: var(--plain); } 14%, 20% { background-color: var(--glow); } }
 .rest { margin-top: 2rem !important; padding-top: 1.5rem; border-top: 1.5px solid var(--edge); display: grid; gap: .75rem; }
 .rest dt, .skills dt { font-weight: 650; }
@@ -281,20 +284,42 @@ legend, .field span { display: block; padding: 0; margin-bottom: .375rem; font-w
 @media (max-width: 55.99em) { .jump { display: none; } }
 @media (max-width: 47.99em) {
   .top { --gap: 1rem; padding: 0 1.25rem; }
+  .play { margin-right: calc(.5rem - var(--gap)); }
   .js .tool.burger { display: inline-flex; order: 1; margin-left: calc(.5rem - var(--gap)); } /* the links are behind it, in a panel under the header */
-  .js .top nav { position: absolute; inset: 100% 0 auto; display: block; padding: 0 1.25rem .5rem; background: var(--wall); border-radius: 0 0 var(--R) var(--R); visibility: hidden; opacity: 0; translate: 0 -.75rem; transition: opacity .16s, translate .2s, visibility 0s .2s; }
+  .js .top nav { position: absolute; top: 100%; right: 0; left: 0; display: block; padding: 0 1.25rem .5rem; background: var(--wall); border-radius: 0 0 var(--R) var(--R); visibility: hidden; opacity: 0; translate: 0 -.75rem; transition: opacity .16s, translate .2s, visibility 0s .2s; }
   .js .top nav a { display: block; padding: .875rem 0; border-top: 1.5px solid var(--edge); font-size: 1.1875rem; font-weight: 600; }
   .js .top nav a[aria-current] { color: var(--paint); }
   .js .top.open nav { visibility: visible; opacity: 1; translate: 0; transition-delay: 0s; }
   .js .top.open::before { opacity: 1; }
-  .js .top.open::after { content: ""; position: fixed; inset: var(--bar) 0 0; z-index: -2; background: rgba(40, 10, 16, .5); } /* the page behind; a tap on it closes the panel */
+  .js .top.open::after { content: ""; position: fixed; top: var(--bar); right: 0; bottom: 0; left: 0; z-index: -2; background: rgba(40, 10, 16, .5); } /* the page behind; a tap on it closes the panel */
   .live:not(.away) .top .me, html:not([data-at="top"]) .sound { display: none; }
   html:not(.js) .top .me { display: none; } html:not(.js) .top nav { flex: 1; justify-content: space-between; }
+}
+/* A phone may need a few seconds to build the room. Until then it shows a picture of it: the same cut as VIEWS.poster in
+   app.js, in the free part of the window from 60px below its top to 14px under the words. The name isn't painted yet. */
+@media (max-aspect-ratio: 6/10) {
+  .js:not(.flat) .hero .window { position: relative; }
+  .js:not(.flat) .hero .window::before { content: ""; position: absolute; top: 0; right: 0; bottom: -14px; left: 0; background: url(stills/phone-day.webp) 50% 100% / auto calc(120.69% - 72.4px) no-repeat; transition: opacity .5s, visibility 0s .5s; }
+  .js:not(.flat)[data-mood="night"] .hero .window::before { background-image: url(stills/phone-night.webp); }
+  .js.live .hero .window::before { opacity: 0; visibility: hidden; }
+  .js .room canvas { transition: none; }
 }
 @media (max-width: 27em) {
   .projects > li, .job { grid-template-columns: 1fr; } .projects > li > *, .projects > li > .when, .projects > li > .made, .projects > li > .links, .job > .when { grid-column: 1; grid-row: auto; }
   .projects > li > .when, .projects > li > .links { justify-self: start; } .projects > li > .links { margin-top: .15rem; }
   .rest > div, .skills > div { grid-template-columns: 1fr; }
+}
+
+/* Many phones come with a browser from before 2021, which knows no gap between flexible boxes: there it's margins. */
+@supports not (inset: 0) {
+  .top { --gap: 0px; }
+  .tool svg + span { margin-left: .5rem; }
+  .acts > *, .about label { margin: 0 .5rem .5rem 0; }
+  .skills li { margin: 0 1.1rem .3rem 0; }
+  .projects .links a { margin-right: 1.25rem; }
+  .address > * { margin: 0 1.25rem .5rem 0; }
+  .words > .elsewhere a { margin: 0 .75rem 0 -.75rem; }
+  @media (min-width: 48em) { .top nav a, .top nav + .tool { margin-left: 1.25rem; } }
 }
 
 /* ------------- without WebGL (.flat) or without JavaScript: a picture of the room */
@@ -313,12 +338,12 @@ legend, .field span { display: block; padding: 0; margin-bottom: .375rem; font-w
 }
 @media (min-width: 70em) and (min-aspect-ratio: 3/2) {
   .flat .hero, html:not(.js) .hero { flex-direction: row; align-items: center; }
-  .flat .hero .window, html:not(.js) .hero .window { position: absolute; inset: 0; height: auto; background-position: 50% 25%; }
+  .flat .hero .window, html:not(.js) .hero .window { position: absolute; top: 0; right: 0; bottom: 0; left: 0; height: auto; background-position: 50% 25%; }
   .flat .hero .intro, html:not(.js) .hero .intro { position: relative; left: auto; top: auto; width: 20.5vw; margin-left: 24.5vw; padding: 0; background: none; }
 }
 }
 
-@media (prefers-reduced-motion: reduce) { *, ::before, ::after { transition-duration: .01ms !important; animation: none !important; scroll-behavior: auto !important; } }
+@media (prefers-reduced-motion: reduce) { html:not(.all) *, html:not(.all) ::before, html:not(.all) ::after { transition-duration: .01ms !important; } } /* small movements may stay: see "calm" in app.js */
 @media (forced-colors: active) { .path li { border: 1px solid; } .path li::before { background: CanvasText; } .btn, .tool, .about span { border: 1px solid ButtonText; } .about :checked + span, .live .projects > .on, .palette [aria-selected="true"] { forced-color-adjust: none; } }
 
 /* --------------------------------------------- on paper: a one-page résumé */

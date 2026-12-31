@@ -57,7 +57,13 @@
 <script>
 (function (d) { // day or night, before anything is painted: the hour in Mumbai, unless the lamp was used here before
   var m, h = new Date(Date.now() + 198e5).getUTCHours(); try { m = localStorage.mood; } catch (e) {}
+  try { if (localStorage.motion) d.classList.add("all"); } catch (e) {}
+  addEventListener("error", function (e) { if (/SyntaxError/.test(e.message)) d.classList.remove("js"); }); // too old a browser: the plain page
   d.classList.add("js"); d.dataset.mood = m || (h < 6 || h > 18 ? "night" : "day"); d.dataset.at = "top";
+  if (matchMedia("(max-aspect-ratio: 6/10)").matches) { // a phone: a picture of the room comes first, see styles.css
+    var l = document.createElement("link"); l.rel = "preload"; l.as = "image"; l.href = "stills/phone-" + d.dataset.mood + ".webp";
+    l.setAttribute("fetchpriority", "high"); document.head.appendChild(l);
+  }
 })(document.documentElement);
 </script>
 <script defer src="scene.js"></script>
@@ -70,6 +76,9 @@
 
 <header class="top">
   <a class="me" href="#top">Sourav Malviya</a>
+  <button class="tool play needs-js" id="play" type="button" hidden>
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path class="start" d="M7.5 5v14l11-7Z"/><path class="stop" d="M8.75 5.5v13M15.25 5.5v13"/></svg> <span>Play motion</span>
+  </button>
   <button class="tool burger needs-js" id="burger" type="button" aria-expanded="false" aria-controls="menu" aria-label="Menu">
     <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16"/><path d="M4 12h16"/><path d="M4 17h16"/></svg>
   </button>

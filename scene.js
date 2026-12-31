@@ -15,7 +15,7 @@
 window.Room = (function () {
   'use strict';
 
-  const { sin, cos, tan, acos, atan2, tanh, exp, log, abs, min, max, hypot, sqrt, round, floor, PI } = Math;
+  const { sin, cos, tan, acos, atan2, tanh, exp, log, abs, min, max, hypot, sqrt, round, floor, ceil, PI } = Math;
   const clamp = (v, lo = 0, hi = 1) => min(hi, max(lo, v));
   const mix = (a, b, t) => a + (b - a) * t;
   const ease = (t) => t * t * (3 - 2 * t);
@@ -108,7 +108,7 @@ window.Room = (function () {
     uniform float uExact;                  // 1 when the camera is at HOME
     vec4 drawn(vec4 c, float flatly) { // flatly: how much of the softly lit look of the picture the rest of it gets
       if (!uBody) return c;
-      c.rgb = mix(c.rgb, relit(pow(vColour, vec3(.4545)), N, vPlace.y) * (.84 + .16 * N.y), flatly);
+      c.rgb = mix(c.rgb, relit(pow(max(vColour, 0.), vec3(.4545)), N, vPlace.y) * (.84 + .16 * N.y), flatly);
       vec2 p = picture(vRest);
       if (p.y > ${FROM[1] + SIZE[1] - 3}.) return c;
       vec4 f = texture(uFigure, spot(p));
@@ -131,7 +131,8 @@ window.Room = (function () {
 
     void breathe(inout vec3 p) {
       p.y += uBreath * .24 * smoothstep(76., 100., p.y);
-      p.z += uBreath * .28 * exp(-pow((p.y - 91.) / 9., 2.)) * smoothstep(-4., 4., p.z);
+      float chest = (p.y - 91.) / 9.; // squared by hand, here and below: some phones have no pow() of a negative number
+      p.z += uBreath * .28 * exp(-chest * chest) * smoothstep(-4., 4., p.z);
       p.y += smoothstep(21., 27., abs(p.x)) * smoothstep(94., 80., p.y) * (p.x < 0. ? uTap.x : uTap.y);
     }
 
@@ -313,7 +314,7 @@ window.Room = (function () {
       NV = max(dot(N, V), 0.);
       H = normalize(L + V);
       NH = max(dot(N, H), 0.);
-      rim = pow(1. - NV, 5.);
+      rim = pow(max(1. - NV, 0.), 5.);
       bool reached = uSoftness > 0. && max(key.r, key.b) > .002 && NL > -.4;
       key *= reached ? unshaded(vPlace, N) : 0.;
     }
@@ -332,7 +333,7 @@ window.Room = (function () {
     cloth: `
       ${DRAWN}
       vec4 cloth() { // the fibres at the edge catch some light
-        return drawn(solid(base * (soft + key * max(NL, 0.) + soft * pow(1. - NV, 3.) * .8)), .5);
+        return drawn(solid(base * (soft + key * max(NL, 0.) + soft * pow(max(1. - NV, 0.), 3.) * .8)), .5);
       }`,
     plastic: `
       vec4 plastic() {
@@ -423,7 +424,7 @@ window.Room = (function () {
     void main() {
       if (uThing == ${SCREEN}) {
         vec3 v = normalize(uEye - vPlace);
-        float rim = pow(1. - max(dot(uFacing, v), 0.), 4.), sky = smoothstep(.9, .99, dot(reflect(-v, uFacing), uSkyDir));
+        float rim = pow(1. - clamp(dot(uFacing, v), 0., 1.), 4.), sky = smoothstep(.9, .99, dot(reflect(-v, uFacing), uSkyDir));
         colour = vec4(texture(uPicture, vAt).rgb * uAmount + uTint * (.012 + .25 * rim) + uSkyColour * .01 * sky, 1.);
       } else if (uThing == ${HALO}) {
         colour = vec4(uTint * uAmount * pow(max(0., 1. - length(vAt - .5) * 2.), 2.6), 0.);
@@ -636,6 +637,7 @@ window.Room = (function () {
     uniform float uAside;                     // 0 from HOME, 1 when the arms of the glasses can be seen
     uniform float uClose;                     // 1 while the head is turned only a little away from the picture
     uniform float uMoved;                     // 0 while it isn't turned at all
+    uniform vec3 uEye;
     ${PICTURE}
     vec2 dx, dy;
     vec4 at(vec2 p) { return textureGrad(uFigure, spot(p), dx, dy); }
@@ -655,7 +657,7 @@ window.Room = (function () {
       vec4 skin = textureLod(uFigure, spot(m + way * e.x * .75 + up * (size.z + 8.)), 2.5);
       skin.rgb *= mix(.8, 1.02, smoothstep(high, mix(high, edge, .7), e.y));
       c = mix(c, skin, down * smoothstep(edge + .7, edge - .7, e.y) * smoothstep(high - 1.2, high + .8, e.y));
-      float lash = exp(-pow((e.y - edge + .4) / 1.7, 2.)) * down * smoothstep(0., .3, arc);
+      float off = (e.y - edge + .4) / 1.7, lash = exp(-off * off) * down * smoothstep(0., .3, arc);
       c.rgb = mix(c.rgb, vec3(.07, .04, .035), lash * .92);
     }
 
@@ -669,7 +671,7 @@ window.Room = (function () {
       // Talking: what lies under the line between the lips goes down with the jaw, in the middle more than at the sides.
       float u = clamp((s.x - 1099.5) / 38.8, -1.3, 1.3), side = abs(s.x - 1099.5);
       float below = s.y - (399.3 + u * (3.9 - 4.9 * u));
-      float open = uTalk * 11. * sqrt(max(0., 1. - pow(side / 36., 2.)));
+      float open = uTalk * 11. * sqrt(max(0., 1. - side * side / 1296.));
       float jaw = uTalk * 11. * smoothstep(118., 45., side) * smoothstep(516., 466., s.y);
       float gone = below - mix(open, jaw, smoothstep(0., 26., below));
       if (below > 0.) s.y += gone - below;
@@ -763,6 +765,7 @@ window.Room = (function () {
       vec4 f = face(p);
       vec3 own = uKind == ${PICTURE_ITSELF} ? f.rgb / max(f.a, .004) : around(f);
       if (uKind == ${CURLS}) own = mix(own, vec3(.09, .07, .07), smoothstep(.12, .3, own.r)); // no skin on a curl over the forehead
+      if (uKind == ${HULL} && vRest.y > 118. && dot(normalize(vFacing), normalize(uEye - vPlace)) < -.3) own = vec3(.09, .07, .07); // the inside, through a gap in the hair
       float there = uKind == ${PICTURE_ITSELF} ? f.a * vExact : uKind == ${CURLS} ? 1. - vExact : mix(1., f.a, vExact);
       if (uKind == ${PICTURE_ITSELF}) there *= smoothstep(${DESK - 0.6}, ${DESK - 0.1}, vPlace.y); // it ends where the desk begins
       if (uKind == ${HULL} && vHead > .99) { // where the model turns away, the picture's own edge shows; its hair is finer
@@ -788,11 +791,105 @@ window.Room = (function () {
     };
   })();
 
+  /** Opens deflated bytes. Browsers can do that by themselves since 2023, but many phones come with an older one. */
+  async function inflate(packed) {
+    try {
+      const open = new Blob([packed]).stream().pipeThrough(new DecompressionStream('deflate-raw'));
+      return new Uint8Array(await new Response(open).arrayBuffer());
+    } catch (e) {
+      return inflateHere(new Uint8Array(packed));
+    }
+  }
+
+  /** The same in plain JavaScript: RFC 1951. */
+  function inflateHere(from) {
+    const LENGTH = [], FAR = []; // [the smallest value, how many more bits]
+    for (let k = 0, v = 3; k < 28; k++) v += 1 << (LENGTH[k] = [v, k < 8 ? 0 : (k >> 2) - 1])[1];
+    for (let k = 0, v = 1; k < 30; k++) v += 1 << (FAR[k] = [v, k < 4 ? 0 : (k >> 1) - 1])[1];
+    LENGTH[28] = [258, 0];
+    let to = new Uint8Array(from.length * 4), at = 0, next = 0, held = 0, count = 0; // held: bits that were read, but not used yet
+
+    function fill(n) {
+      for (; count < n; count += 8) held |= from[next++] << count;
+    }
+    function bits(n) {
+      fill(n);
+      const value = held & ((1 << n) - 1);
+      held >>>= n;
+      count -= n;
+      return value;
+    }
+    /** From the lengths of the codes to a table: the coming bits lead to a symbol and to the length of its code. */
+    function codes(lengths) {
+      const most = max(...lengths), table = new Uint16Array(1 << most);
+      let code = 0;
+      for (let l = 1; l <= most; l++, code <<= 1) {
+        for (let symbol = 0; symbol < lengths.length; symbol++) {
+          if (lengths[symbol] !== l) continue;
+          let turned = 0;
+          for (let i = 0; i < l; i++) turned |= ((code >> i) & 1) << (l - 1 - i);
+          for (; turned < table.length; turned += 1 << l) table[turned] = (symbol << 4) | l;
+          code++;
+        }
+      }
+      return { table, most };
+    }
+    function symbol({ table, most }) {
+      fill(most);
+      const entry = table[held & ((1 << most) - 1)], l = entry & 15;
+      held >>>= l;
+      count -= l;
+      return entry >> 4;
+    }
+    function room(n) {
+      if (at + n <= to.length) return;
+      const larger = new Uint8Array((at + n) * 2);
+      larger.set(to);
+      to = larger;
+    }
+    function lists() { // the two code lists of a block, which are packed themselves
+      const n = bits(5) + 257, m = bits(5) + 1, few = bits(4) + 4, order = new Array(19).fill(0), all = [];
+      for (let i = 0; i < few; i++) order[[16, 17, 18, 0, 8, 7, 9, 6, 10, 5, 11, 4, 12, 3, 13, 2, 14, 1, 15][i]] = bits(3);
+      const short = codes(order);
+      while (all.length < n + m) {
+        const s = symbol(short);
+        if (s < 16) all.push(s);
+        else for (let k = s === 16 ? 3 + bits(2) : s === 17 ? 3 + bits(3) : 11 + bits(7), v = s === 16 ? all[all.length - 1] : 0; k; k--) all.push(v);
+      }
+      return [all.slice(0, n), all.slice(n)];
+    }
+
+    for (let last = 0; !last;) {
+      last = bits(1);
+      const kind = bits(2);
+      if (!kind) { // not packed at all
+        bits(count & 7);
+        const n = bits(16);
+        bits(16);
+        room(n);
+        for (let i = 0; i < n; i++) to[at++] = bits(8);
+        continue;
+      }
+      const fixed = Array.from({ length: 288 }, (v, i) => (i < 144 ? 8 : i < 256 ? 9 : i < 280 ? 7 : 8));
+      const [letters, steps] = (kind === 1 ? [fixed, new Array(30).fill(5)] : lists()).map(codes);
+      for (;;) {
+        const s = symbol(letters);
+        if (s === 256) break;
+        room(258);
+        if (s < 256) to[at++] = s;
+        else { // a piece that was there before
+          const [n, more] = LENGTH[s - 257], end = at + n + bits(more), [d, further] = FAR[symbol(steps)], back = d + bits(further);
+          for (; at < end; at++) to[at] = to[at - back];
+        }
+      }
+    }
+    return to.subarray(0, at);
+  }
+
   /** room.bin is deflated: a list of the parts as JSON, then their numbers, each stored as the step from the one before. */
   async function unpack(packed) {
-    const open = new Blob([packed]).stream().pipeThrough(new DecompressionStream('deflate-raw'));
-    const raw = new Uint8Array(await new Response(open).arrayBuffer());
-    let at = 4 + new DataView(raw.buffer).getUint32(0, true);
+    const raw = await inflate(packed);
+    let at = 4 + new DataView(raw.buffer).getUint32(raw.byteOffset, true);
     const info = JSON.parse(new TextDecoder().decode(raw.subarray(4, at)));
 
     function bytes(n) {
@@ -884,7 +981,8 @@ window.Room = (function () {
    * map: the size of the shadow map.
    */
   async function open(canvas, packed, { figure, turned, map = 2048 }) {
-    const gl = canvas.getContext('webgl2', { antialias: true, alpha: false, powerPreference: 'high-performance' });
+    const gl = canvas.getContext('webgl2', { antialias: true, alpha: false, powerPreference: 'high-performance' })
+      || canvas.getContext('webgl2', { antialias: false, alpha: false }); // some chips refuse the first
     if (!gl) throw new Error('no WebGL2');
 
     // ------------------------------------------------------------ programs
@@ -917,7 +1015,9 @@ window.Room = (function () {
     /** Waits for the driver, then finds the uniforms: set.uEye([0, 135, 205]) moves the eye. */
     async function finish({ program, shaders }) {
       const later = gl.getExtension('KHR_parallel_shader_compile');
-      while (later && !gl.getProgramParameter(program, later.COMPLETION_STATUS_KHR)) await new Promise((ok) => setTimeout(ok, 8));
+      while (later && performance.now() < patience && !gl.getProgramParameter(program, later.COMPLETION_STATUS_KHR)) {
+        await new Promise((ok) => setTimeout(ok, 8));
+      }
       if (!gl.getProgramParameter(program, gl.LINK_STATUS)) {
         throw new Error([...shaders.map((s) => gl.getShaderInfoLog(s)), gl.getProgramInfoLog(program)].join('\n'));
       }
@@ -929,9 +1029,10 @@ window.Room = (function () {
       return { program, set };
     }
     function tell({ set }, values) { // a program that has no use for a value simply doesn't have that uniform
-      for (const name in values) set[name]?.(values[name]);
+      for (const name in values) if (set[name]) set[name](values[name]);
     }
 
+    const patience = performance.now() + 8000; // a driver that never says that it's done is asked directly then
     const started = { // the driver compiles while the model is unpacked
       shadow: compile(SHADOW_VERTEX, SHADOW_FRAGMENT),
       quad: compile(QUAD_VERTEX, QUAD_FRAGMENT),
@@ -950,8 +1051,7 @@ window.Room = (function () {
         floats[f + 1] = m.pos[i + 1];
         floats[f + 2] = m.pos[i + 2];
       }
-      [m.nor, m.col, m.light?.[0], m.light?.[1]].forEach((from, k) => {
-        if (!from) return;
+      [m.nor, m.col, ...(m.light || [])].forEach((from, k) => {
         for (let i = 0, b = 12 + k * 4; i < m.n * 4; i += 4, b += STRIDE) {
           small[b] = from[i];
           small[b + 1] = from[i + 1];
@@ -977,10 +1077,10 @@ window.Room = (function () {
     for (const part of info.parts) {
       await breathe();
       const { name, mat: kind, g: group, pivot = [0, 0, 0] } = part;
+      const material = KINDS[kind] || kind;
       parts.push({
-        name, kind, group, pivot,
-        material: KINDS[kind] || kind,
-        soft: SOFTNESS[KINDS[kind] || kind] ?? 3.5,
+        name, kind, group, pivot, material,
+        soft: material in SOFTNESS ? SOFTNESS[material] : 3.5,
         vao: upload(part),
         count: part.idx.length,
         casts: !NO_SHADOW_KINDS.includes(kind) && !NO_SHADOW.includes(name),
@@ -992,9 +1092,7 @@ window.Room = (function () {
     const solid = parts.filter((p) => p.group !== 2 && !walls.includes(p) && !clear.includes(p));
     solid.sort((a, b) => b.group - a.group || NAMES.indexOf(a.material) - NAMES.indexOf(b.material)); // the figure first: it hides much
 
-    const programs = {};
-    for (const name in started) programs[name] = await finish(started[name]);
-    const lit = [programs.shared, ...OWN.map((name) => programs[name])];
+    const programs = {}; // the driver may take seconds for them, so everything else is prepared in the meantime
     const programOf = (material) => programs[material] || programs.shared;
 
     // ------------------------------------------------------------ textures
@@ -1050,8 +1148,11 @@ window.Room = (function () {
     const words = texture(UNIT.words, { grey: true });
     const screens = { laptop: texture(UNIT.laptop), monitor: texture(UNIT.monitor) };
     texture(UNIT.figure, { picture: figure, cut: true });
+    await breathe();
     texture(UNIT.turned, { picture: turned });
+    await breathe();
     texture(UNIT.form, { picture: form() });
+    await breathe();
     let wordsBox = [-160, 60, 320, 160];
 
     // The room as the sun sees it (all rays side by side), and as the lamp sees it.
@@ -1168,13 +1269,15 @@ window.Room = (function () {
       set.uPivot(pivot);
       set.uHand(group === 3 ? now[name] : 0);
       set.uSide(side);
-      set.uBody?.(group === 1);
+      if (set.uBody) set.uBody(group === 1);
       if (side) set.uFingers(side > 0 ? now.fingers.slice(0, 4) : now.fingers.slice(4));
     }
 
     // -------------------------------------------------------------- figure
+    const hull = info.parts.find((p) => p.name === 'hull'), loose = curls(hull);
+    await breathe();
+    const rim = relief(hull);
     const figureOf = (function () {
-      const hull = info.parts.find((p) => p.name === 'hull'), loose = curls(hull), rim = relief(hull);
       const part = (name) => parts.find((p) => p.name === name);
       const things = [ // in this order
         { uKind: PICTURE_ITSELF, vao: upload(rim), count: rim.idx.length }, // behind the others, which are soft at the edge
@@ -1289,8 +1392,11 @@ window.Room = (function () {
       return corners.flatMap(([a, b]) => at.map((v, i) => v + cam.r[i] * a * wide + cam.u[i] * b * high));
     }
 
-    /** Draws the room as it is now. fresh: the shadows as well; every other frame is enough for them. */
-    function draw(fresh = true) {
+    /**
+     * Draws the room as it is now. fresh: the shadows as well; every other frame is enough for them.
+     * from, to: the part of the height that can be seen, 0 at the top and 1 at the bottom.
+     */
+    function draw(fresh = true, [from, to] = [0, 1]) {
       const { night } = now, day = night < 0.5, eye = view.eye;
       const power = ease(day ? 1 - night * 2 : night * 2 - 1); // the sun goes down before the lamp comes on
       const shadowView = day ? sunView : lampView;
@@ -1312,6 +1418,8 @@ window.Room = (function () {
       gl.viewport(0, 0, canvas.width, canvas.height);
       gl.clearColor(...blend([0.86, 0.6, 0.13], [0.13, 0.075, 0.03], night), 1);
       gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+      gl.enable(gl.SCISSOR_TEST);
+      gl.scissor(0, floor((1 - to) * canvas.height), canvas.width, ceil((to - from) * canvas.height) + 1);
       const scene = {
         ...poseAll(), uView, uEye: eye, uRange: info.range,
         uExposure: mix(1.05, 1.25, night), uDay: 1 - night, uNight: night,
@@ -1353,10 +1461,14 @@ window.Room = (function () {
       const steam = mix(0.42, 0.3, night) * clamp(2.4 - 3 * abs(cam.f[1])); // not from above
       drawQuad(STEAM, billboard([31, 92, 57], 11, 19), day ? [1, 0.95, 0.84] : [0.72, 0.58, 0.44], steam);
       if (!day) drawQuad(HALO, billboard(lamp.at, 95, 95), [1, 0.68, 0.34], power * 0.34);
+      gl.disable(gl.SCISSOR_TEST);
       gl.disable(gl.BLEND);
       gl.depthMask(true);
       gl.bindVertexArray(null);
     }
+
+    for (const name in started) programs[name] = await finish(started[name]);
+    const lit = [programs.shared, ...OWN.map((name) => programs[name])];
 
     return {
       gl, draw, now, view, info, parts, screens, screen, turnOf, inHead,

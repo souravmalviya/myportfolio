@@ -28,8 +28,11 @@
 
   /** Moves s = [value, speed] towards a target without overshooting. A higher rate is quicker. */
   function spring(s, target, rate, dt) {
-    s[1] += (rate * rate * (target - s[0]) - 2 * rate * s[1]) * dt;
-    s[0] += s[1] * dt;
+    for (let left = dt; left > 0; left -= 0.012) { // in small steps, so that it stays calm on a slow phone too
+      const t = min(left, 0.012);
+      s[1] += (rate * rate * (target - s[0]) - 2 * rate * s[1]) * t;
+      s[0] += s[1] * t;
+    }
     return s[0];
   }
 
@@ -43,13 +46,22 @@
     node.append(...kids);
     return node;
   }
+  function refill(node, ...kids) {
+    node.textContent = '';
+    node.append(...kids);
+  }
 
   const root = document.documentElement;
   const canvas = $('#room');
-  const calm = { // no motion: because the system asks for it, or because the visitor paused it here
+  /**
+   * How much may move. Some devices ask every page for less motion: because somebody needs it, or because a phone saves
+   * its battery. Then the small movements stay, and the large ones go: the camera cuts from view to view instead of flying.
+   */
+  const calm = {
     system: matchMedia('(prefers-reduced-motion: reduce)'),
-    paused: false,
-    get matches() { return this.system.matches || this.paused; },
+    all: root.classList.contains('all'), // the visitor wants all of it, whatever the device asks for
+    paused: false, // the visitor wants none of it
+    get cuts() { return this.paused || (this.system.matches && !this.all); },
   };
   const beside = matchMedia('(min-width: 60em) and (min-aspect-ratio: 13/10)'); // the text stands next to the room
   const under = matchMedia('(min-width: 70em) and (min-aspect-ratio: 3/2)'); // the first words stand under the painted name
@@ -82,7 +94,7 @@
       wake();
     }
     function step(dt) {
-      if (calm.matches) level = dark ? 1 : 0;
+      if (calm.paused) level = dark ? 1 : 0;
       else level = clamp(level + (dark ? dt : -dt) * 1.9, 0, 1);
       return level;
     }
@@ -147,7 +159,7 @@
 
     /** One spoken line, ready to play. */
     function recording(name) {
-      kept[name] ??= read(`sounds/${name}.mp3`).then((bytes) => audio.decodeAudioData(bytes));
+      kept[name] = kept[name] || read(`sounds/${name}.mp3`).then((bytes) => audio.decodeAudioData(bytes));
       return kept[name].catch((reason) => {
         delete kept[name];
         throw reason;
@@ -308,7 +320,7 @@
       },
       step(dt) {
         if (words !== null && wordsTyped < words.length) {
-          wordsTyped = calm.matches ? words.length : min(words.length, wordsTyped + max(1, round(dt * 50)));
+          wordsTyped = calm.paused ? words.length : min(words.length, wordsTyped + max(1, round(dt * 50)));
           dirty = true;
         }
         if (!dirty || clock - drawnAt < 0.07) return dirty;
@@ -369,7 +381,7 @@
         }),
         links: $('.flow', li).dataset.links.split(' ').map((link) => { // "4>2" runs in step 4, "5>3@3" in step 3
           const [, from, to, , step] = link.match(/(\d)>(\d)(@(\d))?/);
-          return { step: +(step ?? from), to: +to, kind: steps[from].dataset.kind, points: route(+from, +to) };
+          return { step: +(step || from), to: +to, kind: steps[from].dataset.kind, points: route(+from, +to) };
         }),
       };
     });
@@ -480,7 +492,7 @@
     }
 
     let shown = 0, next = 0; // the project on the screen, and the one that is wanted
-    let active = calm.matches ? -1 : 0, time = 0, since = 0; // the step, the time in it, the time since the project came up
+    let active = 0, time = 0, since = 0; // the step, the time in it, the time since the project came up
     let pointed = -1, dirty = true, ended = () => {};
 
     function change(still) {
@@ -505,7 +517,7 @@
     }
     /** running: whether somebody can see the monitor, so that the story goes on. */
     function step(dt, running) {
-      const still = calm.matches;
+      const still = calm.paused;
       change(still);
       const { blocks, links } = plans[shown], here = next === shown;
       since += dt;
@@ -514,7 +526,7 @@
       count = 0;
       blocks.forEach(({ kind }, k) => {
         const goal = !here || since < k * 0.07 ? 0 : active === k ? 122 : 76;
-        const height = still ? 76 : max(0, spring(lift[k], goal, here ? 11 : 20, min(dt, 0.034)));
+        const height = still ? 76 : max(0, spring(lift[k], goal, here ? 11 : 20, dt));
         raise(k, kind, height, active < 0 || active === k ? 1 : 0.66);
       });
       for (const link of links) {
@@ -558,7 +570,7 @@
       point(k) {
         if (k === pointed) return;
         pointed = k;
-        const goal = k >= 0 ? k : calm.matches ? -1 : active;
+        const goal = k >= 0 ? k : calm.paused ? -1 : active;
         if (goal === active) return;
         active = goal;
         time = 0;
@@ -597,7 +609,8 @@
   const camera = (function () {
     const links = $$('.top nav a');
     let W = 0, H = 0, high = 0; // the canvas, and the height of the window
-    let tops = [], frames = [], at = 0, current = '';
+    let tops = [], heights = [], frames = [], at = 0, current = '';
+    let moved = 0; // when the page was last scrolled or touched
 
     /** Finds where the sections are, and which part of the window is free for each view. */
     function measure() {
@@ -607,6 +620,7 @@
       if (!W || !H) return false;
       const bar = $('.top').offsetHeight, scrolled = scrollY;
       tops = parts.map((p) => p.node.getBoundingClientRect().top + scrolled);
+      heights = parts.map((p) => $('.window', p.node).offsetHeight);
       frames = parts.map((p, i) => {
         const tall = $('.window', p.node).offsetHeight || high * 0.6;
         let free = { x: 0, y: 0, w: W, h: high };
@@ -644,7 +658,7 @@
 
     /** Puts the camera where the scroll position wants it, turned a little by the visitor. */
     function set(orbit, lift) {
-      at = calm.matches ? round(where(scrollY)) : where(scrollY);
+      at = calm.cuts ? round(where(scrollY)) : where(scrollY);
       const i = min(frames.length - 2, floor(at)), way = ramp(0, 1, at - i), A = frames[i], B = frames[i + 1], v = room.view;
       const eye = swing(A.eye, B.eye, way, i === 1); // to the projects past one side, and back past the other
       v.at = A.at.map((q, k) => mix(q, B.at[k], way));
@@ -657,8 +671,27 @@
       now.name = 1 - ramp(0.12, 0.55, at); // the painted name is for the first view only
     }
 
+    /**
+     * On a phone the room shows through a window in each section, and the text hides the rest. This is the part of the
+     * canvas that is worth drawing, as shares of its height, or null while there is only text. The page scrolls a little
+     * ahead of the pictures, so there is some to spare.
+     */
+    function seen() {
+      if (beside.matches) return [0, 1];
+      const spare = performance.now() - moved < 500 ? high * 0.35 : 48;
+      let from = H, to = 0;
+      tops.forEach((top, i) => {
+        const a = top - scrollY - spare, b = top - scrollY + heights[i] + 14 + spare;
+        if (b <= 0 || a >= H) return;
+        from = min(from, max(0, a));
+        to = max(to, min(H, b));
+      });
+      return to > from ? [from / H, to / H] : null;
+    }
+
     /** The page follows along: the header, the colour behind the text, the current link. */
     function note() {
+      moved = performance.now();
       const y = scrollY, end = y + high >= root.scrollHeight - 4;
       root.classList.toggle('away', y > high * 0.35);
       root.style.setProperty('--gone', ramp(0.03, 0.2, y / high).toFixed(3)); // the first words fade before the camera leaves
@@ -690,7 +723,8 @@
     }
 
     return {
-      measure, set, note, spot, ray,
+      measure, set, seen, note, spot, ray,
+      touched() { moved = performance.now(); },
       get at() { return at; },
       get section() { return parts[round(at)].id; },
       get first() { return frames[0]; },
@@ -854,7 +888,7 @@
       });
     }
 
-    /** For visitors who prefer less motion: the figure looks at the right thing and stays that way. */
+    /** For visitors who paused the motion: the figure looks at the right thing and stays that way. */
     function still() {
       const point = { projects: monitor.where(1), skills: LAPTOP }[camera.section] || room.view.eye;
       [now.yaw, now.pitch] = angles(point, 0.68);
@@ -993,7 +1027,8 @@
       const x = { right: mouth.x + cheek, left: mouth.x - cheek - w, below: clamp(mouth.x - w / 2, rem, W - w - rem), none: free.x + max(rem, W * 0.03) }[side];
       const y = { right: mouth.y - h * 0.45, left: mouth.y - h * 0.45, below: mouth.y + 8 * mouth.scale + 0.9 * rem, none: bar + 0.9 * rem }[side];
       box = { x: round(x), y: round(max(bar, y)), w, h };
-      bubble.style.translate = `${box.x}px ${box.y}px`;
+      if ('translate' in bubble.style) bubble.style.translate = `${box.x}px ${box.y}px`; // and "scale" lets it pop up
+      else bubble.style.transform = `translate(${box.x}px, ${box.y}px)`;
     }
 
     bubble.textContent = ''; // the invitation comes back once the name is on the wall
@@ -1047,7 +1082,7 @@
     function hover(e) {
       const inside = free(e), what = inside ? under(e.clientX, e.clientY) : {};
       root.dataset.over = inside ? Object.keys(what)[0] || 'room' : '';
-      monitor.point(what.block ?? -1);
+      monitor.point('block' in what ? what.block : -1);
       tip.classList.toggle('on', !!(what.lamp || (what.face && !talk.shown)));
       if (what.lamp) tip.textContent = mood.dark ? 'Switch the lamp off' : 'Switch the lamp on';
       else if (what.face) tip.textContent = 'Talk to me';
@@ -1090,7 +1125,7 @@
         talk.next();
       }
       if (e.pointerType === 'mouse') return;
-      monitor.point(what.block ?? -1);
+      monitor.point('block' in what ? what.block : -1);
       if (what.block >= 0) setTimeout(() => monitor.point(-1), 5000);
     }
     addEventListener('pointerup', drop);
@@ -1102,7 +1137,7 @@
   })();
 
   // ==================================================================== loop
-  const pace = { running: false, awake: 0, last: 0, frame: 0, slow: 0, mean: 16, tried: 0, scale: 1, settled: false };
+  const pace = { running: false, awake: 0, last: 0, frame: 0, drawn: false, slow: 0, row: 0, mean: 0, skip: 0, tried: 0, step: 1, scale: 1, settled: false };
 
   /** Something happened: draw at full speed for a while. */
   function wake() {
@@ -1110,6 +1145,7 @@
     if (!room || pace.running || document.hidden) return;
     pace.running = true;
     pace.last = 0;
+    pace.drawn = false;
     requestAnimationFrame(tick);
   }
 
@@ -1122,20 +1158,24 @@
   }
 
   /** On a slow graphics chip: fewer pixels rather than fewer frames. If that doesn't help, it wasn't the pixels. */
-  function keepUp(gap) {
-    if (pace.settled) return;
-    pace.slow = gap > 21 ? pace.slow + 1 : max(0, pace.slow - 0.6);
-    pace.mean = mix(pace.mean, gap, 0.06);
+  function keepUp(gap, limit) {
+    if (pace.settled || clock < 1.5 || pace.skip-- > 0) return; // the start is busy, and so are the first frames of a new size
+    pace.row = gap > limit ? pace.row + 1 : 0; // one long frame may be a hiccup; many in a row mean it, and then: the slower, the sooner
+    pace.slow = pace.row ? pace.slow + (pace.row > 4 ? min(gap, 250) / limit : 1) : max(0, pace.slow - 0.6);
+    pace.mean = pace.mean ? mix(pace.mean, gap, 0.1) : gap;
     if (pace.slow < 40) return;
-    pace.slow = 0;
-    if (pace.tried && pace.mean > pace.tried * 0.92) {
-      pace.scale /= 0.84;
+    const before = pace.scale, crawls = pace.mean > 90;
+    if (!crawls && pace.tried && pace.mean > pace.tried * 0.92) {
+      pace.scale /= pace.step;
       pace.settled = true;
-    } else if (pace.scale > 0.6) {
+    } else if (pace.scale > (crawls ? 0.5 : 0.6)) {
       pace.tried = pace.mean;
-      pace.scale *= 0.84;
+      pace.step = crawls ? 0.7 : 0.84;
+      pace.scale *= pace.step;
     } else pace.settled = true;
-    resize();
+    pace.slow = pace.mean = 0;
+    pace.skip = 3;
+    if (pace.scale !== before) resize();
   }
 
   /** The clock on the left wall shows the real time in Mumbai, and its second hand ticks. */
@@ -1151,22 +1191,22 @@
       pace.running = false;
       return;
     }
-    const gap = pace.last ? time - pace.last : 16, idle = clock > pace.awake;
-    if (idle && gap < 30 && pace.last) { // half the frames once nobody touches anything
+    const gap = pace.last ? time - pace.last : 16, idle = clock > pace.awake, { cuts } = calm;
+    if ((idle || cuts) && gap < 30 && pace.last) { // half the frames once nobody touches anything, or to save the battery
       requestAnimationFrame(tick);
       return;
     }
-    if (pace.last && !idle) keepUp(gap);
-    const dt = min(0.05, gap / 1000), before = now.night;
+    if (pace.drawn && !idle) keepUp(gap, cuts ? 42 : beside.matches ? 21 : 30); // on a phone rather sharp than very smooth
+    const dt = min(0.2, gap / 1000), before = now.night; // the true time, so that a slow phone shows no slow motion
     pace.last = time;
     pace.frame++;
     clock += dt;
     now.time = clock;
     now.night = mood.step(dt);
-    now.reveal = calm.matches ? 1.15 : min(1.15, now.reveal + dt / 1.15); // the name is being painted
+    now.reveal = calm.paused ? 1.15 : min(1.15, now.reveal + dt / 1.15); // the name is being painted
     setHands();
 
-    const [W, , high] = camera.size, follow = pointer.seen && !calm.matches, ease = (rate) => 1 - exp(-dt * rate);
+    const [W, , high] = camera.size, follow = pointer.seen && !cuts, ease = (rate) => 1 - exp(-dt * rate);
     if (clock > turn.rest) turn.want *= exp(-dt * 1.6);
     turn.now = mix(turn.now, turn.want, ease(9));
     turn.side = mix(turn.side, follow ? (pointer.x / W - 0.5) * 0.09 : 0, ease(4));
@@ -1176,12 +1216,15 @@
 
     talk.follow(dt);
     talk.place();
-    if (calm.matches) figure.still();
+    if (calm.paused) figure.still();
     else figure.step(dt);
     const typing = laptop.step(dt);
     monitor.step(dt, camera.section === 'projects' || camera.section === 'top');
-    room.draw(pace.frame % 2 === 0 || before !== now.night || pace.frame < 4); // shadows: every other frame is enough
-    if (calm.matches && !typing && before === now.night) {
+    const seen = camera.seen();
+    const shade = pace.frame % (pace.scale < 0.5 ? 5 : 2) === 0 || before !== now.night || pace.frame < 4; // not in every frame
+    if (seen) room.draw(shade, seen);
+    pace.drawn = !!seen;
+    if (calm.paused && !typing && before === now.night) {
       pace.running = false;
       return;
     }
@@ -1221,13 +1264,13 @@
         if (picked) picked.setAttribute('aria-pressed', 'false');
         picked = button;
         button.setAttribute('aria-pressed', 'true');
-        out.replaceChildren(el('b', {}, name), ': ' + listed(places).replace('My ', 'my ') + '.');
+        refill(out, el('b', {}, name), ': ' + listed(places).replace('My ', 'my ') + '.');
         laptop.say(name + '\n\n' + places.join('\n'), true);
         wake();
       };
       button.addEventListener('click', pick);
       button.addEventListener('pointerenter', (e) => { if (e.pointerType === 'mouse') pick(); });
-      li.replaceChildren(button);
+      refill(li, button);
     }
   })();
 
@@ -1322,6 +1365,28 @@
   })();
   $('#pause').addEventListener('click', pause);
 
+  (function () { // only where the device asks for less motion: one press brings all of it back
+    const button = $('#play');
+    function show() {
+      button.hidden = !calm.system.matches;
+      $('span', button).textContent = calm.all ? 'Less motion' : 'Play motion';
+      root.classList.toggle('all', calm.all);
+      wake();
+    }
+    button.addEventListener('click', () => {
+      calm.all = !calm.all;
+      if (calm.all && calm.paused) pause();
+      try {
+        localStorage.motion = calm.all ? 'all' : '';
+      } catch (e) {
+        // a private window: fine, it just isn't remembered
+      }
+      show();
+    });
+    if (calm.system.addEventListener) calm.system.addEventListener('change', show);
+    show();
+  })();
+
   // ==================================================================== menu
   (function () { // on a phone the four links are behind one button
     const bar = $('.top'), button = $('#burger');
@@ -1390,7 +1455,7 @@
       const words = plain(input.value).trim().split(/\s+/);
       rows = PLACES.filter((p) => words.every((w) => plain(p[0] + ' ' + p[1]).includes(w)));
       at = clamp(at, 0, max(0, rows.length - 1));
-      list.replaceChildren(...rows.map(row));
+      refill(list, ...rows.map(row));
       if (!rows.length) list.append(el('li', { class: 'none', role: 'option', 'aria-disabled': 'true' }, 'Nothing by that name. Try “projects” or “contact”.'));
       mark();
     }
@@ -1458,6 +1523,7 @@
     return image;
   }
 
+  let ready = 0, trouble = ''; // for the check below
   async function start() {
     const small = min(screen.width, screen.height) < 620;
     const [packed, figure, turned] = await Promise.all([read('room.bin'), picture('figure.webp'), picture('turned.webp')]);
@@ -1465,17 +1531,20 @@
     await fonts;
     room = opened;
     now = room.now;
-    now.reveal = calm.matches || scrollY > innerHeight * 0.5 ? 1.15 : -0.12;
+    now.reveal = scrollY > innerHeight * 0.5 ? 1.15 : -0.12;
     now.night = mood.level;
     laptop.redraw();
     monitor.redraw();
     poster.forget();
     root.classList.remove('flat');
     root.classList.add('live');
+    ready = performance.now();
+    trouble = '';
     layout();
   }
   function giveUp(reason) { // no WebGL, or an old browser: a picture of the room instead
     console.warn('The room could not be drawn, so the page shows a picture instead.', reason);
+    trouble = String((reason && reason.message) || reason);
     room = null;
     root.classList.remove('live');
     root.classList.add('flat');
@@ -1487,9 +1556,9 @@
     layout();
   });
   addEventListener('scroll', () => { camera.note(); wake(); }, { passive: true });
+  addEventListener('touchstart', () => camera.touched(), { passive: true }); // it may start to scroll
   addEventListener('resize', layout);
   document.addEventListener('visibilitychange', wake);
-  calm.system.addEventListener('change', wake);
   new ResizeObserver(layout).observe(document.body);
   canvas.addEventListener('webglcontextlost', (e) => {
     e.preventDefault(); // so that it may come back
@@ -1500,4 +1569,9 @@
   canvas.addEventListener('webglcontextrestored', () => start().catch(giveUp));
   layout();
   start().catch(giveUp);
+
+  if (location.search === '?check') { // to see on a phone itself what works there
+    window.report = () => ({ gl: room && room.gl, trouble, ready, frames: pace.frame, scale: pace.scale, paused: calm.paused });
+    document.head.append(el('script', { src: 'check.js' }));
+  }
 })();

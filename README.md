@@ -20,9 +20,10 @@ Plain HTML, CSS and JavaScript. No framework, no 3D library, no build step.
 | `model/` | The scripts and the two pictures that make the three files above: shapes as distance functions, turned into meshes, with the soft light worked out ahead of time. |
 | `Sourav-Malviya-Resume.pdf` | My résumé on one page, for the download buttons. Its source is `resume/resume.html`. |
 | `sounds/` | What the figure says on the first screen, one short recording for each line. Loaded when it's needed. |
-| `stills/` | Two pictures of the room, for browsers that can't draw it. |
+| `stills/` | Pictures of the room: two for browsers that can't draw it, and two that a phone shows while it builds the room. |
+| `check.js` | Loaded at `/?check` only: tells on a phone itself what works there. It sends nothing anywhere. |
 
-Measured on a laptop with Intel UHD graphics: 60 frames per second. The room rests when nobody is looking, moves less for people who ask for reduced motion, and can be paused.
+Measured on a laptop with Intel UHD graphics: 60 frames per second. A slower chip gets fewer pixels, and a phone draws only the part of the room that can be seen. Many phones come with an older browser, so the page is written for engines from 2018 on and does itself what they lack, such as unpacking `room.bin`. The room rests when nobody is looking, moves less for people who ask for reduced motion (one press brings all of it back), and can be paused.
 
 ## The figure
 
