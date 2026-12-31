@@ -11,6 +11,7 @@
 :root {
   --wall: #eba832;
   --lit: #f9cd6c;      /* the same wall, in the sun */
+  --glow: #fff6e2;     /* ... and for a moment even brighter */
   --desk: #e6dccd;
   --ink: #2e0714;
   --soft: #5a2118;     /* second-rank text */
@@ -29,6 +30,7 @@
 :root[data-mood="night"] {
   --wall: #36200c;
   --lit: #55340f;
+  --glow: #6e4718;
   --desk: #2f2628;
   --ink: #ffe9c6;
   --soft: #e6c595;
@@ -164,13 +166,13 @@ h3 { font-size: 1.125rem; font-weight: 700; letter-spacing: -.01em; line-height:
 }
 @media (min-width: 70em) and (min-aspect-ratio: 3/2) { /* the first view: the words stand under the first name */
   .js .hero .window { display: none; }
-  .js .hero .intro { position: absolute; left: var(--intro-x, 12vw); top: var(--intro-y, 42vh); width: var(--intro-w, 20vw); min-width: 14.5rem; padding: 0; background: none; font-size: clamp(1rem, min(1.05vw, 2.2vh), 1.875rem); }
+  .js .hero .intro { position: absolute; left: var(--intro-x, 12vw); top: var(--intro-y, 42vh); width: var(--intro-w, 20vw); min-width: 14.5rem; padding: 0; background: none; font-size: clamp(.875rem, var(--intro-w, 20vw) / 16.6, clamp(1rem, min(1.05vw, 2.2vh), 1.875rem)); } /* small enough for the two buttons to stand side by side */
   .js:not(.flat) .hero .intro { position: fixed; opacity: calc(1 - var(--gone, 0)); } /* on the wall, like the name */
   .js:not(.flat).away .hero .intro { visibility: hidden; }
   .js .hero .intro > * + * { margin-top: .85em; }
   .js .hero .role-now { font-size: 1.5em; margin-top: 0; }
-  .js .hero .acts { gap: .5em; }
-  .js .hero .btn { min-height: max(2.75rem, 2.6em); padding-inline: .72em; } .js .hero .btn.bare { padding-inline: 0; }
+  .js .hero .acts { gap: .5em; margin-right: -.5rem; }
+  .js .hero .btn { min-height: max(2.75rem, 2.6em); padding-inline: .7em; } .js .hero .btn.bare { padding-inline: 0; }
   .js .hero .role-now span { white-space: nowrap; }
 }
 
@@ -198,6 +200,31 @@ html:not(.js) .flow { margin: .3rem 0 0; padding-left: 1.2rem; }
 .job ul { margin-top: .5rem; display: grid; gap: .5rem; }
 .job li { padding-left: 1.15rem; position: relative; }
 .job li::before { content: ""; position: absolute; left: 0; top: .62em; width: .5rem; height: .2rem; background: var(--paint); border-radius: 1px; }
+.role + p { margin-top: .375rem; max-width: 38.5rem; }
+/* The work, drawn on the wall: the data along the top, and its logs on a branch below. In a narrow column it's turned:
+   the data runs down on the left, and the logs on the right. A block's ::before is the arrow that leads to it, ::after
+   the packet that travels along that arrow. */
+.path { container-type: inline-size; margin: .75rem 0 .5rem; }
+.path ol { --gap: 1.5rem; display: grid; grid: repeat(4, auto) / auto-flow 1fr; gap: var(--gap); max-width: 26rem; margin: 0; padding: 0; list-style: none; color: var(--soft); font-size: .875rem; line-height: 1.35; }
+.path li { --x: 50%; --y: calc(var(--gap) / -2); --turn: 90deg; --plain: var(--lit); padding: .5rem .625rem .5625rem; border-radius: var(--r); background: var(--plain); }
+.path li:nth-child(5) { --x: calc(var(--gap) / -2); --y: 50%; --turn: 0deg; grid-row: 2; }
+.path li:nth-child(n + 5) { --plain: transparent; box-shadow: inset 0 0 0 1.5px var(--edge); }
+.path b { display: block; color: var(--ink); font-size: 1rem; font-weight: 650; }
+.path li::before, .path li::after { left: var(--x); top: var(--y); translate: -50% -50%; rotate: var(--turn); }
+.path li::before { width: var(--gap); height: .75rem; border-radius: 0; background: var(--ink); opacity: .55; clip-path: polygon(3px calc(50% - 1px), calc(100% - 9px) calc(50% - 1px), calc(100% - 9px) 0, calc(100% - 3px) 50%, calc(100% - 9px) 100%, calc(100% - 9px) calc(50% + 1px), 3px calc(50% + 1px)); }
+.path li::after { content: ""; position: absolute; width: .5rem; height: .5rem; border-radius: 2px; background: var(--paint); opacity: 0; }
+.path li:first-child::before, .path li:first-child::after { content: none; }
+@container (min-width: 32.5rem) {
+  .path ol { --gap: clamp(1.25rem, 3.8cqi, 1.625rem); grid: auto-flow / repeat(4, minmax(0, 1fr)); max-width: none; font-size: clamp(.8125rem, 2.25cqi, .875rem); }
+  .path b { font-size: clamp(.9375rem, 2.6cqi, 1rem); }
+  .path li { --x: calc(var(--gap) / -2); --y: 50%; --turn: 0deg; padding-inline: .5625rem; }
+  .path li:nth-child(5) { --x: 50%; --y: calc(var(--gap) / -2); --turn: 90deg; grid-area: auto / 2; }
+}
+.live[data-at="experience"]:not(.calm) .path li { animation: reached 6s var(--at, 0s) infinite; }
+.live[data-at="experience"]:not(.calm) .path li::after { animation: travel 6s var(--at, 0s) infinite; }
+.path li:first-child { --at: -.7s; } .path li:is(:nth-child(3), :nth-child(5)) { --at: 1s; } .path li:is(:nth-child(4), :nth-child(6)) { --at: 2s; } .path li:nth-child(7) { --at: 3s; }
+@keyframes travel { 0% { opacity: 0; transform: translateX(calc(var(--gap) * -.45)); } 2%, 11% { opacity: 1; } 13%, 100% { opacity: 0; transform: translateX(calc(var(--gap) * .45)); } }
+@keyframes reached { 0%, 11%, 34%, 100% { background-color: var(--plain); } 14%, 20% { background-color: var(--glow); } }
 .rest { margin-top: 2rem !important; padding-top: 1.5rem; border-top: 1.5px solid var(--edge); display: grid; gap: .75rem; }
 .rest dt, .skills dt { font-weight: 650; }
 .rest > div { display: grid; grid-template-columns: 7.25rem 1fr; gap: .1rem 1rem; }
@@ -292,14 +319,14 @@ legend, .field span { display: block; padding: 0; margin-bottom: .375rem; font-w
 }
 
 @media (prefers-reduced-motion: reduce) { *, ::before, ::after { transition-duration: .01ms !important; animation: none !important; scroll-behavior: auto !important; } }
-@media (forced-colors: active) { .btn, .tool, .about span { border: 1px solid ButtonText; } .about :checked + span, .live .projects > .on, .palette [aria-selected="true"] { forced-color-adjust: none; } }
+@media (forced-colors: active) { .path li { border: 1px solid; } .path li::before { background: CanvasText; } .btn, .tool, .about span { border: 1px solid ButtonText; } .about :checked + span, .live .projects > .on, .palette [aria-selected="true"] { forced-color-adjust: none; } }
 
 /* --------------------------------------------- on paper: a one-page résumé */
 @media print {
   @page { size: A4; margin: 13mm 15mm; }
   :root, :root[data-mood="night"] { --wall: #fff; --desk: #fff; --ink: #000; --soft: #000; --paint: #000; --edge: #000; color-scheme: light; background: #fff; }
   body { font-size: 9pt; line-height: 1.36; background: #fff; }
-  .room, .top, .skip, .window, .acts, .needs-js, #contact, .palette, .tip, .plan, .flow { display: none !important; }
+  .room, .top, .skip, .window, .acts, .needs-js, #contact, .palette, .tip, .plan, .flow, .path { display: none !important; }
   main { display: flex; flex-direction: column; } #experience { order: 1; } #projects { order: 2; } #skills { order: 3; }
   .hero, .js .hero, .part, .js .part { display: block; min-height: 0; padding: 0; border: 0; }
   .intro, .words, .js .part .words, .js .hero .intro { position: static; width: auto; margin: 0; padding: 0; background: none; } .intro p, .words > p, .js .words > * { max-width: none; }
@@ -308,7 +335,7 @@ legend, .field span { display: block; padding: 0; margin-bottom: .375rem; font-w
   .role-now { font-size: 11pt; font-weight: 700; letter-spacing: 0; }
   h2, .js h2 { margin: 4.2mm 0 1.6mm; padding: 0 0 .5mm; border-bottom: 1.2pt solid #000; font-size: 12.5pt; font-weight: 850; letter-spacing: -.01em; line-height: 1.15; }
   h3 { font-size: 10.5pt; font-weight: 850; letter-spacing: -.01em; }
-  .job { break-inside: avoid; } .job + .job { margin-top: 2mm; } .job { display: grid; grid-template-columns: 1fr auto; gap: 0 4mm; } .job > .when { grid-column: 2; grid-row: 1; font-size: inherit; }
+  .job { break-inside: avoid; } .job + .job { margin-top: 2mm; } .job { display: grid; grid-template-columns: 1fr auto; gap: 0 4mm; } .job > .when { grid-column: 2; grid-row: 1; font-size: inherit; } .role + p { margin-top: .5mm; max-width: none; }
   .job ul { margin-top: .5mm; gap: 0; } .job li { padding-left: 3.2mm; } .job li::before { width: 1.4mm; height: .3mm; background: #000; print-color-adjust: exact; -webkit-print-color-adjust: exact; }
   .projects { display: block; margin: 0 !important; } .projects > li { display: block; position: relative; padding: 0; break-inside: avoid; background: none !important; } .projects > li + li { margin-top: 1.5mm; }
   .projects > li > .when { position: absolute; right: 0; top: 0; font-size: inherit; } .projects > li > p:not(.when) { display: inline; font-size: inherit; } .projects > li > .made::before { content: "Built with "; } .projects > li > .made::after { content: "."; }

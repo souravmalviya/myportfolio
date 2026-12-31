@@ -46,7 +46,7 @@
   "worksFor": { "@type": "Organization", "name": "Morningstar" },
   "alumniOf": { "@type": "CollegeOrUniversity", "name": "Ramrao Adik Institute of Technology" },
   "address": { "@type": "PostalAddress", "addressLocality": "Mumbai", "addressCountry": "IN" },
-  "knowsAbout": ["Backend development", "Data engineering", "Python", "TypeScript", "PostgreSQL", "Amazon Web Services", "AI agents"],
+  "knowsAbout": ["Backend development", "Data engineering", "Historical market data", "Cloud infrastructure", "Python", "TypeScript", "PostgreSQL", "Amazon Web Services", "AI agents"],
   "sameAs": [
     "https://github.com/souravmalviya",
     "https://www.linkedin.com/in/souravmalviya",
@@ -97,7 +97,7 @@
   <div class="intro">
     <h1><span>Sourav</span> <span>Malviya</span></h1>
     <p class="role-now">Software Engineer <span>at Morningstar</span></p>
-    <p>I build data pipelines, the APIs around them and the screens people use. I&nbsp;live in&nbsp;Mumbai.</p>
+    <p>I modernize the systems behind a century of market data: pipelines, APIs, cloud and the screens people use. I&nbsp;live in&nbsp;Mumbai.</p>
     <p class="acts">
       <a class="btn go" href="#projects">See my projects</a>
       <a class="btn" href="#contact">Write to me</a>
@@ -186,11 +186,25 @@
       <h3>Morningstar</h3>
       <p class="when">October 2026 to now</p>
       <p class="role">Software Engineer, Indexes Technology</p>
+      <p>I work on modernizing the systems behind historical financial data: a century of US stock prices and market indexes.</p>
+      <div class="path">
+        <ol aria-label="The path of the data, and of its logs">
+          <li><b>Market data</b> since 1926</li>
+          <li><b>Pipelines</b> bring it over</li>
+          <li><b>Database</b> rules check it</li>
+          <li><b>Analysts</b> sign it off</li>
+          <li><b>Logs</b> from each step</li>
+          <li><b>Stream</b> carries them</li>
+          <li><b>Search</b> finds the cause</li>
+        </ol>
+      </div>
       <ul>
-        <li>Compare index data in Python and SQL across hundreds of millions of PostgreSQL rows, with rules that explain why rows differ.</li>
-        <li>Run data quality checks on AWS (ECS, Lambda, EventBridge), deployed with Terraform, Docker and CI/CD.</li>
-        <li>Build analyst screens in Vue.js on FastAPI and Step Functions, including an approval flow with an audit trail.</li>
-        <li>Wrote a Python command-line loader that copies tables in parallel and picks up from its last checkpoint.</li>
+        <li>Bring historical market and index data from older systems onto a modern cloud platform, from back-end services to data processing and infrastructure.</li>
+        <li>Reconcile index values in Python and SQL across hundreds of millions of rows, with rules that explain why they differ.</li>
+        <li>Stream the logs of cloud services into one place, where they can be searched.</li>
+        <li>Run data quality checks in the cloud, with the infrastructure written as code and deployed through CI/CD.</li>
+        <li>Build screens for analysts and the APIs behind them, including an approval flow with an audit trail.</li>
+        <li>Wrote a Python loader that copies tables in parallel and picks up from its last checkpoint.</li>
       </ul>
     </article>
 
@@ -230,36 +244,37 @@
     <h2>Skills</h2>
     <dl class="skills">
       <div><dt>Languages</dt><dd><ul>
-        <li data-in="Morningstar, StockScreener">Python</li>
-        <li data-in="Onclusive, StockScreener, Bilty, Faregate, Verity">TypeScript</li>
+        <li data-in="My jobs, StockScreener">Python</li>
+        <li data-in="My jobs, StockScreener, Bilty, Faregate, Verity">TypeScript</li>
         <li data-in="My internships">Java</li>
-        <li data-in="Morningstar, StockScreener, Verity">SQL</li>
+        <li data-in="My jobs, StockScreener, Verity">SQL</li>
       </ul></dd></div>
       <div><dt>Back end</dt><dd><ul>
-        <li data-in="Morningstar, StockScreener">FastAPI</li>
-        <li data-in="Onclusive, Bilty, Faregate, Verity">Node.js</li>
+        <li data-in="My jobs, StockScreener">FastAPI</li>
+        <li data-in="My jobs, Bilty, Faregate, Verity">Node.js</li>
         <li data-in="Bilty, Faregate, Verity">Express</li>
         <li data-in="My internships">Spring Boot</li>
       </ul></dd></div>
       <div><dt>Data</dt><dd><ul>
-        <li data-in="Morningstar, StockScreener, Verity">PostgreSQL</li>
-        <li data-in="Onclusive">Kafka</li>
+        <li data-in="My jobs, StockScreener, Verity">PostgreSQL</li>
+        <li data-in="My jobs">Kafka</li>
         <li data-in="Verity">Redis</li>
       </ul></dd></div>
       <div><dt>Cloud</dt><dd><ul>
-        <li data-in="Morningstar, Onclusive, Verity">AWS</li>
-        <li data-in="Morningstar">Terraform</li>
-        <li data-in="Morningstar, Onclusive, StockScreener, Verity">Docker</li>
-        <li data-in="Morningstar, Onclusive, StockScreener, Bilty, Faregate">CI/CD</li>
+        <li data-in="My jobs, Verity">AWS</li>
+        <li data-in="My jobs">Terraform</li>
+        <li data-in="My jobs, StockScreener, Verity">Docker</li>
+        <li data-in="My jobs, StockScreener, Bilty, Faregate">CI/CD</li>
+        <li data-in="My jobs">Log streaming</li>
       </ul></dd></div>
       <div><dt>Front end</dt><dd><ul>
-        <li data-in="Onclusive, StockScreener, Bilty, Faregate, Verity">React</li>
-        <li data-in="Onclusive, StockScreener, Bilty, Faregate, Verity">Next.js</li>
-        <li data-in="Morningstar">Vue.js</li>
+        <li data-in="My jobs, StockScreener, Bilty, Faregate, Verity">React</li>
+        <li data-in="My jobs, StockScreener, Bilty, Faregate, Verity">Next.js</li>
+        <li data-in="My jobs">Vue.js</li>
       </ul></dd></div>
       <div><dt>AI and rules</dt><dd><ul>
-        <li data-in="Onclusive, StockScreener, Bilty, Faregate, Verity">Language models</li>
-        <li data-in="Onclusive">RAG</li>
+        <li data-in="My jobs, StockScreener, Bilty, Faregate, Verity">Language models</li>
+        <li data-in="My jobs">RAG</li>
         <li data-in="My internships">Drools</li>
         <li data-in="Bilty, Faregate">x402</li>
       </ul></dd></div>

@@ -890,7 +890,7 @@
         ['Point at a block on my screen. I’ll show you what it does.'],
       ],
       experience: [
-        ['At work I compare huge tables, and explain why two rows don’t match.', 'laptop'],
+        ['Some of the prices I work with are older than computers.', 'laptop'],
         ['There’s a one-page résumé at the bottom. Download it if you like.'],
       ],
       skills: [
@@ -1221,7 +1221,7 @@
         if (picked) picked.setAttribute('aria-pressed', 'false');
         picked = button;
         button.setAttribute('aria-pressed', 'true');
-        out.replaceChildren(el('b', {}, name), ': ' + listed(places).replace('My internships', 'my internships') + '.');
+        out.replaceChildren(el('b', {}, name), ': ' + listed(places).replace('My ', 'my ') + '.');
         laptop.say(name + '\n\n' + places.join('\n'), true);
         wake();
       };
@@ -1315,6 +1315,7 @@
     const button = $('#pause');
     return function () {
       calm.paused = !calm.paused;
+      root.classList.toggle('calm', calm.paused);
       button.textContent = calm.paused ? 'Start the motion again' : 'Pause the motion';
       wake();
     };

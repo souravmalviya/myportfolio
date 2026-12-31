@@ -15,11 +15,11 @@ html { background: #fff; -webkit-print-color-adjust: exact; print-color-adjust: 
 body { width: 210mm; height: 297mm; overflow: hidden; color: var(--ink); font: 450 8.6pt/1.42 "Mona Sans", "Segoe UI", sans-serif; font-variant-ligatures: none; display: flex; flex-direction: column; }
 ul { list-style: none; }
 a { color: inherit; text-decoration: none; }
-header { background: var(--wall); padding: 8mm var(--side) 6.5mm; display: grid; grid-template-columns: 1fr auto; align-items: end; gap: 0 8mm; }
+header { background: var(--wall); padding: 7mm var(--side) 5.5mm; display: grid; grid-template-columns: 1fr auto; align-items: end; gap: 0 8mm; }
 h1 { font-family: Recursive, sans-serif; font-size: 34pt; font-weight: 1000; letter-spacing: -.025em; line-height: .95; color: var(--paint); }
 .what { margin-top: 2.2mm; font-size: 10.5pt; font-weight: 600; line-height: 1.3; }
 .reach { line-height: 1.5; font-weight: 550; text-align: right; }
-main { flex: 1; padding: 5mm var(--side) 7mm; display: flex; flex-direction: column; justify-content: space-between; }
+main { flex: 1; padding: 5mm var(--side) 6.5mm; display: flex; flex-direction: column; justify-content: space-between; }
 section { display: grid; grid-template-columns: var(--label) 1fr; gap: 0 3mm; }
 h2 { font-size: 10.5pt; font-weight: 700; letter-spacing: -.01em; line-height: 1.25; color: var(--paint); }
 .about { font-size: 9.2pt; line-height: 1.42; }
@@ -59,7 +59,7 @@ dt { font-weight: 600; }
 <main>
 <section>
   <h2>Summary</h2>
-  <p class="about">Software engineer with 2.5+ years of building scalable backend systems, cloud data platforms and event-driven applications. Production work in Python, TypeScript and Java on AWS, Terraform, Apache Kafka and PostgreSQL with hundreds of millions of rows, along with full-stack interfaces and systems built on large language models.</p>
+  <p class="about">Software engineer with 2.5+ years of building scalable backend systems, cloud data platforms and event-driven applications, now modernizing the systems behind historical market and index data. Production work in Python, TypeScript and Java on AWS, Terraform, Kafka and PostgreSQL with hundreds of millions of rows, plus full-stack interfaces and systems built on large language models.</p>
 </section>
 
 <section>
@@ -68,6 +68,8 @@ dt { font-weight: 600; }
     <div class="entry">
       <div class="head"><h3>Morningstar <span>Software Engineer, Indexes Technology, Navi Mumbai</span></h3><p class="when">Oct 2026 – present</p></div>
       <ul>
+        <li>Modernize the systems behind CRSP (Center for Research in Security Prices) historical market and index data: backend, data processing and cloud infrastructure that move it onto a modern platform.</li>
+        <li>Integrate logging end to end, from Amazon CloudWatch through Kinesis into Splunk, so that logs from AWS services can be searched and monitored in one place.</li>
         <li>Enhanced the Python and SQL framework that reconciles index data across hundreds of millions of PostgreSQL rows, with faster large-table queries and variance rules that explain most mismatches.</li>
         <li>Extended the AWS data quality infrastructure (ECS, Lambda, EventBridge) to staging with Terraform, Docker and CI/CD, and made its reports reliable by fixing IAM and trigger defects.</li>
         <li>Built six analyst screens in Vue.js for a financial data platform, on FastAPI REST APIs and AWS Step Functions, plus a full-stack calendar validation and approval workflow with an audit trail.</li>
@@ -79,7 +81,7 @@ dt { font-weight: 600; }
       <ul>
         <li>Owned the vendor content pipeline end to end, from API integration to Kafka events, on serverless AWS Lambda, S3 and Amplify workflows: 30+ vendor sources and 200,000+ events a day.</li>
         <li>Moved ingestion from FTP to SFTP and Lambdas from code to Docker images with zero production downtime, adding structured logging, retries with backoff and dead-letter handling.</li>
-        <li>Cut search time in internal documentation by 50% with a RAG pipeline that answers questions for the engineering and analytics teams.</li>
+        <li>Cut search time in internal documentation by 50% with a RAG pipeline for engineering and analytics.</li>
       </ul>
     </div>
     <div class="entry">
@@ -118,11 +120,10 @@ dt { font-weight: 600; }
   <dl>
     <div><dt>Languages</dt><dd>Python, TypeScript, JavaScript, Java, SQL</dd></div>
     <div><dt>Back end, web</dt><dd>Node.js, Express.js, FastAPI, Spring Boot, REST APIs, microservices, Vue.js, React, Next.js</dd></div>
-    <div><dt>Cloud</dt><dd>AWS (Lambda, ECS, S3, EC2, Step Functions, EventBridge)</dd></div>
-    <div><dt>DevOps</dt><dd>Terraform, Docker, GitHub Actions, CI/CD</dd></div>
+    <div><dt>Cloud</dt><dd>AWS (Lambda, ECS, S3, EC2, Step Functions, EventBridge, Kinesis, CloudWatch)</dd></div>
+    <div><dt>DevOps, tests</dt><dd>Terraform, Docker, GitHub Actions, CI/CD, Splunk, pytest, Vitest, Playwright</dd></div>
     <div><dt>Data</dt><dd>PostgreSQL, Apache Kafka, Prisma, Redis, BullMQ, Flyway, ETL pipelines, vector search</dd></div>
     <div><dt>AI</dt><dd>LLM integration (OpenRouter, Gemini), RAG pipelines, AI agents</dd></div>
-    <div><dt>Testing</dt><dd>pytest, Vitest, Playwright</dd></div>
   </dl>
 </section>
 
